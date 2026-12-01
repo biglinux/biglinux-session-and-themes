@@ -41,7 +41,6 @@ case "$1" in
 		echo "No stop services"
 	else
 		systemctl --user stop plasma-plasmashell
-		systemctl --user stop plasma-kglobalaccel.service
 	fi
 
 	LAST_USED="$(<"$HOME/.kdebiglinux/lastused")"
@@ -97,9 +96,6 @@ case "$1" in
 		kwriteconfig6 --file ~/.config/kdeglobals --group Icons --key "Theme" "breeze"
 	fi
 
-	# Run theme-specific desktop tweaks
-	/usr/share/biglinux/multi-kde/$2
-
 	# Enable GTK config module in KDE
 	kwriteconfig6 --group Module-gtkconfig --file ~/.config/kded6rc --key autoload true
 
@@ -111,13 +107,15 @@ case "$1" in
 	else
 		qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure
 		qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme $(qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.gtkTheme)
-		gtk-reload.py
 		systemctl --user start plasma-plasmashell
-		systemctl --user start plasma-kglobalaccel.service
-	fi
 
-	# lock after theme changes
-	qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript "lockCorona(true)"
+		# Lock the widgets; the scripting interface appears a moment after
+		# plasmashell takes its bus name.
+		for _ in {1..20}; do
+			qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript "lockCorona(true)" >/dev/null 2>&1 && break
+			sleep 0.5
+		done
+	fi
 	;;
 
 --list)
