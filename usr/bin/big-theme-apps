@@ -91,7 +91,7 @@ case "$1" in
                 /usr/lib/plasma-changeicons ${ kreadconfig6 --group Icons --key Theme --file "$folder/$2/.config/kdeglobals"; }
 
                 # Workaround: change then revert color scheme for immediate update
-                plasma-apply-colorscheme KvArc
+                plasma-apply-colorscheme BreezeClassic
                 plasma-apply-colorscheme ${ kreadconfig6 --group General --key ColorScheme --file "$folder/$2/.config/kdeglobals"; }
 
                 # Configure GTK theme via D-Bus
