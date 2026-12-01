@@ -127,7 +127,7 @@ ShowIconsInMenuItems=true
 ShowIconsOnPushButtons=true
 SingleClick=false
 contrast=4
-widgetStyle=kvantum-dark
+widgetStyle=Big
 
 [KFileDialog Settings]
 Automatically select filename extension=true
