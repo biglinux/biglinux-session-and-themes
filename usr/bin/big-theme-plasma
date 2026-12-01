@@ -111,15 +111,16 @@ case "$1" in
 
 		# Lock the widgets; the scripting interface appears a moment after
 		# plasmashell takes its bus name.
-		locked=no
-		for _ in {1..20}; do
-			if qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript "lockCorona(true)" >/dev/null 2>&1; then
-				locked=yes
+		# About 10 s in all, the calls included: a busy plasmashell can hold
+		# each one until D-Bus gives up.
+		deadline=$((SECONDS + 10))
+		until timeout 2 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript "lockCorona(true)" >/dev/null 2>&1; do
+			if ((SECONDS >= deadline)); then
+				echo "Could not lock the Plasma widgets" >&2
 				break
 			fi
 			sleep 0.5
 		done
-		[[ $locked == yes ]] || echo "Could not lock the Plasma widgets" >&2
 	fi
 	;;
 
