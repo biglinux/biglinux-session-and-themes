@@ -78,7 +78,9 @@ random_file="$dir/${existing_files[$RANDOM % ${#existing_files[@]}]}"
 #-------------------------------------------------------------------------------
 # Apply Wallpaper to Plasma Desktop
 #-------------------------------------------------------------------------------
-qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
+# A stopped plasmashell, as while big-theme-plasma swaps layouts, takes the
+# wallpaper from the configuration file below when it starts.
+pgrep -x plasmashell >/dev/null && qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript \
     "var allDesktops = desktops();print (allDesktops);for (i=0;i<allDesktops.length;i++) {d = allDesktops[i];d.wallpaperPlugin = \"org.kde.image\";d.currentConfigGroup = Array(\"Wallpaper\", \"org.kde.image\", \"General\");d.writeConfig(\"Image\", \"$random_file\");}"
 
 # Apply to lock screen configuration
