@@ -4,7 +4,7 @@
 [Unit]
 Description=BigLinux ICC Display Profile Auto-Apply
 Documentation=https://github.com/biglinux
-ConditionUser=!root
+ConditionUser=!@system
 PartOf=graphical-session.target
 After=plasma-kscreen.service plasma-kwin_wayland.service
 
