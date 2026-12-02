@@ -234,20 +234,38 @@ portal-kde-verify.sh &
 sudo biglinux-backlight-restore 2>/dev/null &
 
 #-------------------------------------------------------------------------------
-# Fcitx Input Method Setup for Wayland
-# Fixes accent/special character input problems in GTK apps
+# On-screen Keyboard for Wayland
 #-------------------------------------------------------------------------------
-if [[ ! -e ~/.config/big_enabled_plasma_keyboard || -e /livefs-pkgs.txt ]] && \
-   [[ "$1" == "wayland" && -e /usr/share/applications/org.kde.plasma.keyboard.desktop ]] && \
-   ! grep -q 'InputMethod\[$e\]=' "$HOME/.config/kwinrc"; then
-    # Mark as enabled to only run once
-    : > ~/.config/big_enabled_plasma_keyboard
-
-    # Add InputMethod config (without [$e] due to kwriteconfig6 limitation)
-    kwriteconfig6 --group "Wayland" --key 'InputMethod$e' --file "$HOME/.config/kwinrc" "/usr/share/applications/org.kde.plasma.keyboard.desktop"
-
-    # Fix the key format: InputMethod$e -> InputMethod[$e]
-    sed -i 's|InputMethod$e|InputMethod[$e]|g' "$HOME/.config/kwinrc"
+# KWin keeps the keyboard its InputMethod names running for the whole
+# session (about 135 MB in a VM), and without a touchscreen it never opens on
+# its own, so it is named on touchscreens only. A choice made in System
+# Settings is left alone: the marker holds what was last written here (empty
+# from older versions, which always wrote the keyboard), and "user" once that
+# changed.
+keyboard_desktop=/usr/share/applications/org.kde.plasma.keyboard.desktop
+keyboard_marker=$HOME/.config/big_enabled_plasma_keyboard
+if [[ $1 == wayland && -e $keyboard_desktop ]]; then
+    keyboard_written=
+    [[ -f $keyboard_marker ]] && keyboard_written=$(<"$keyboard_marker")
+    keyboard_now=$(kreadconfig6 --file kwinrc --group Wayland --key InputMethod)
+    case $keyboard_written in
+    '' | on) [[ ! -e $keyboard_marker || $keyboard_now == "$keyboard_desktop" ]] || keyboard_written=user ;;
+    off) [[ -z $keyboard_now ]] || keyboard_written=user ;;
+    esac
+    if [[ $keyboard_written == user ]]; then
+        printf 'user\n' >"$keyboard_marker"
+    else
+        if grep -qs '^E:ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:*; then
+            keyboard_written=on
+        else
+            keyboard_written=off
+            keyboard_desktop=
+        fi
+        if [[ $keyboard_now != "$keyboard_desktop" ]]; then
+            kwriteconfig6 --file kwinrc --group Wayland --key InputMethod "$keyboard_desktop"
+        fi
+        printf '%s\n' "$keyboard_written" >"$keyboard_marker"
+    fi
 fi
 
 #-------------------------------------------------------------------------------
