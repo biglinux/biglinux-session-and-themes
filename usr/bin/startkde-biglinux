@@ -13,8 +13,24 @@
 #   - big-theme-plasma, big-theme-apps (theme management)
 #===============================================================================
 
-# Check for hardware Vulkan support (not just llvmpipe software renderer)
-if vulkaninfo --summary 2>/dev/null | grep 'deviceName' | grep -vq 'llvmpipe'; then
+# Check for hardware Vulkan support (not just llvmpipe software renderer).
+# vulkaninfo loads every Vulkan driver, which took about 9 s from a cold hard
+# disk, so the answer is kept until the GPUs or the Vulkan drivers change.
+# llvmpipe is left out of the probe: it never counts, and it alone loads LLVM.
+vulkan_cache=${XDG_CACHE_HOME:-$HOME/.cache}/biglinux/hardware-vulkan
+vulkan_state=${ { readlink -f /sys/class/drm/card*/device/driver; cat /sys/class/drm/card*/device/{vendor,device}; stat -c '%n %Y' /usr/share/vulkan/icd.d/* /usr/lib/libvulkan_*.so; } 2>/dev/null; }
+if [[ ! -f $vulkan_cache || $(<"$vulkan_cache") != "$vulkan_state"$'\n'@(yes|no) ]]; then
+    if VK_LOADER_DRIVERS_DISABLE='*lvp*' vulkaninfo --summary 2>/dev/null | grep 'deviceName' | grep -vq 'llvmpipe'; then
+        vulkan_state+=$'\n'yes
+    else
+        vulkan_state+=$'\n'no
+    fi
+    mkdir -p "${vulkan_cache%/*}" && printf '%s\n' "$vulkan_state" >"$vulkan_cache.new" &&
+        mv -f "$vulkan_cache.new" "$vulkan_cache"
+else
+    vulkan_state=$(<"$vulkan_cache")
+fi
+if [[ $vulkan_state == *$'\n'yes ]]; then
     unset QSG_RENDER_LOOP
     [[ -z $Vulkan_Supported ]] && export Vulkan_Supported=1
 else
