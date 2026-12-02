@@ -24,7 +24,9 @@ pre_remove() {
 }
 
 post_upgrade() {
-    # Re-enable ICC profile service after upgrade
+    # Both units used to be wanted by default.target.
+    rm -f /etc/systemd/user/default.target.wants/plasma-big-apply-icc.service \
+        /etc/systemd/user/default.target.wants/biglinux-dolphin-baloo-sync.service
     systemctl --global enable plasma-big-apply-icc
     systemctl --global enable biglinux-dolphin-baloo-sync
 }

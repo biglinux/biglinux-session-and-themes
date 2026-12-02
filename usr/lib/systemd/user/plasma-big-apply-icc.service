@@ -6,6 +6,8 @@ Description=BigLinux ICC Display Profile Auto-Apply
 Documentation=https://github.com/biglinux
 ConditionUser=!@system
 PartOf=graphical-session.target
+# A target waits for the units it wants unless they start after it.
+After=graphical-session.target
 After=plasma-kscreen.service plasma-kwin_wayland.service
 
 [Service]
@@ -17,4 +19,4 @@ Restart=on-failure
 Slice=session.slice
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target
