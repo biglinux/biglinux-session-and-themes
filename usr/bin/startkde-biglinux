@@ -273,6 +273,35 @@ if [[ $1 == wayland && -e $keyboard_desktop ]]; then
 fi
 
 #-------------------------------------------------------------------------------
+# Qt style: the BigLinux themes moved from Kvantum to Big
+#-------------------------------------------------------------------------------
+# A login still on the Kvantum setup the BigLinux and BigLinux Dark themes
+# wrote (their widgetStyle and an unmodified kvantum.kvconfig) switches to Big,
+# once. Kvantum with any other theme or setting is the person's choice and
+# stays. Without this, removing Kvantum would leave Qt programs on a style
+# that no longer exists.
+kvantum_is_biglinux_default() {
+    local kvantum_config=$HOME/.config/Kvantum/kvantum.kvconfig
+    [[ -f $kvantum_config ]] || return 1
+    case ${ kreadconfig6 --file kdeglobals --group KDE --key widgetStyle; }:$(<"$kvantum_config") in
+    $'kvantum:[General]\ntheme=BigAdwaitaRound' | $'kvantum-dark:[General]\ntheme=BigAdwaitaRoundDark')
+        return 0
+        ;;
+    esac
+    return 1
+}
+
+style_marker=$HOME/.config/big_qt_style_migrated
+if [[ ! -e $style_marker ]]; then
+    if kvantum_is_biglinux_default; then
+        kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Big
+    fi
+    # Marked once the setup is no longer the default, so a write that did not
+    # land is tried again at the next login.
+    kvantum_is_biglinux_default || : >"$style_marker"
+fi
+
+#-------------------------------------------------------------------------------
 # Klassy fix theme after update to 6.5 or more recently version
 #-------------------------------------------------------------------------------
 if [[ ! -e "$HOME/.config/klassy/klassy-verify-update" ]]; then
