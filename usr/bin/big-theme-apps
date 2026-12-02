@@ -26,9 +26,9 @@ case "$1" in
         #-----------------------------------------------------------------------
 
         # Preserve custom InputMethod setting if configured
-        if grep -q 'InputMethod\[$e\]=' ~/.config/kwinrc; then
-            inputMethod=${ grep 'InputMethod\[$e\]=' ~/.config/kwinrc | cut -f2- -d'='; }
-        fi
+        # kreadconfig6 reads the key with or without [$e], as KWin's settings
+        # and startkde-biglinux write it.
+        inputMethod=${ kreadconfig6 --file kwinrc --group Wayland --key InputMethod; }
 
         # Clear caches for clean theme application
         rm -Rf ~/.cache/plasma*
