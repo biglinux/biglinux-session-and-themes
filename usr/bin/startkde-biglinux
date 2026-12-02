@@ -198,9 +198,7 @@ wallpaperId=${ grep -m1 -Eo '\[Containments\]\[[0-9]{1,5}\]\[Wallpaper\]\[org.kd
 # Get wallpaper path from KDE config
 plasmaWallpaper=${ kreadconfig6 --file ~/.config/plasma-org.kde.plasma.desktop-appletsrc --group Containments --group $wallpaperId --group Wallpaper --group org.kde.image --group General --key Image; }
 
-# Create symlink for ksplash (remove file:// prefix if present). The splash runs
-# as this user, so the wallpaper needs no permission change: chmod on the link
-# would change the wallpaper file itself.
+# Create symlink for ksplash (remove file:// prefix if present)
 ln -sf "${plasmaWallpaper#file://}" /tmp/bigksplash.jpg
 
 #-------------------------------------------------------------------------------

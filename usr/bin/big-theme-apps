@@ -52,9 +52,7 @@ case "$1" in
 
             # Restore InputMethod after config copy
             if [[ -n $inputMethod ]]; then
-                kwriteconfig6 --group "Wayland" --key 'InputMethod$e' --file "$HOME/.config/kwinrc" "$inputMethod"
-                # Fix kconfig escaping: $e -> [$e]
-                sed -i 's|InputMethod$e|InputMethod[$e]|g' "$HOME/.config/kwinrc"
+                kwriteconfig6 --file "$HOME/.config/kwinrc" --group Wayland --key InputMethod "$inputMethod"
             fi
 
             #-------------------------------------------------------------------

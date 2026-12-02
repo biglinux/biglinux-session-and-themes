@@ -109,10 +109,8 @@ case "$1" in
 		qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme $(qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.gtkTheme)
 		systemctl --user start plasma-plasmashell
 
-		# Lock the widgets; the scripting interface appears a moment after
-		# plasmashell takes its bus name.
-		# About 10 s in all, the calls included: a busy plasmashell can hold
-		# each one until D-Bus gives up.
+		# Lock the widgets. The scripting interface appears after plasmashell
+		# takes its bus name, so the call is retried for about 10 s.
 		deadline=$((SECONDS + 10))
 		until timeout 2 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript "lockCorona(true)" >/dev/null 2>&1; do
 			if ((SECONDS >= deadline)); then
