@@ -132,7 +132,10 @@ fi
 #-------------------------------------------------------------------------------
 desktopFile="/etc/big-default-config/desktop"
 if [[ ! -e "$HOME/.kdebiglinux/lastlogin" && -e "$desktopFile" ]]; then
-    big-theme-plasma --apply $(cut -f2 -d" " "$desktopFile") quiet
+    desktop_layout=$(cut -f2 -d" " "$desktopFile")
+    if [[ -n $desktop_layout ]]; then
+        big-theme-plasma --apply "$desktop_layout" quiet
+    fi
 fi
 
 #-------------------------------------------------------------------------------
@@ -278,7 +281,7 @@ fi
 if [[ ! -e "$HOME/.config/klassy/klassy-verify-update" ]]; then
     cp -f /usr/share/biglinux/themes/biglinux/.config/klassy/klassyrc "$HOME/.config/klassy/klassyrc"
     cp -f /usr/share/biglinux/themes/biglinux/.config/klassy/windecopresetsrc "$HOME/.config/klassy/windecopresetsrc"
-    > "$HOME/.config/klassy/klassy-verify-update"
+    : >"$HOME/.config/klassy/klassy-verify-update"
 fi
 
 #-------------------------------------------------------------------------------
