@@ -26,9 +26,9 @@ case "$1" in
         #-----------------------------------------------------------------------
 
         # Preserve custom InputMethod setting if configured
-        if grep -q 'InputMethod\[$e\]=' ~/.config/kwinrc; then
-            inputMethod=${ grep 'InputMethod\[$e\]=' ~/.config/kwinrc | cut -f2- -d'='; }
-        fi
+        # kreadconfig6 reads the key with or without [$e], as KWin's settings
+        # and startkde-biglinux write it.
+        inputMethod=${ kreadconfig6 --file kwinrc --group Wayland --key InputMethod; }
 
         # Clear caches for clean theme application
         rm -Rf ~/.cache/plasma*
@@ -52,9 +52,7 @@ case "$1" in
 
             # Restore InputMethod after config copy
             if [[ -n $inputMethod ]]; then
-                kwriteconfig6 --group "Wayland" --key 'InputMethod$e' --file "$HOME/.config/kwinrc" "$inputMethod"
-                # Fix kconfig escaping: $e -> [$e]
-                sed -i 's|InputMethod$e|InputMethod[$e]|g' "$HOME/.config/kwinrc"
+                kwriteconfig6 --file "$HOME/.config/kwinrc" --group Wayland --key InputMethod "$inputMethod"
             fi
 
             #-------------------------------------------------------------------
@@ -97,7 +95,10 @@ case "$1" in
                 plasma-apply-colorscheme ${ kreadconfig6 --group General --key ColorScheme --file "$folder/$2/.config/kdeglobals"; }
 
                 # Configure GTK theme via D-Bus
-                qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme ${ grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=; }
+                gtk_theme=${ grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=; }
+                if [[ -n $gtk_theme ]]; then
+                    qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme "$gtk_theme"
+                fi
 
                 # Restart portal for theme changes to take effect
                 systemctl --user restart plasma-xdg-desktop-portal-kde.service
@@ -115,8 +116,9 @@ case "$1" in
         #-----------------------------------------------------------------------
         # List Available Themes
         #-----------------------------------------------------------------------
-        for i in $(ls $folder); do
-            echo "$i"
+        for i in "$folder"/*; do
+            [[ -e $i ]] || continue
+            echo "${i##*/}"
         done
         exit
         ;;

@@ -13,8 +13,25 @@
 #   - big-theme-plasma, big-theme-apps (theme management)
 #===============================================================================
 
-# Check for hardware Vulkan support (not just llvmpipe software renderer)
-if vulkaninfo --summary 2>/dev/null | grep 'deviceName' | grep -vq 'llvmpipe'; then
+# Check for hardware Vulkan support (not just llvmpipe software renderer).
+# vulkaninfo loads every Vulkan driver, which took about 9 s from a cold hard
+# disk, so the answer is kept until the GPUs, the Vulkan drivers, vulkaninfo
+# itself or a loader override change.
+# llvmpipe is left out of the probe: it never counts, and it alone loads LLVM.
+vulkan_cache=${XDG_CACHE_HOME:-$HOME/.cache}/biglinux/hardware-vulkan
+vulkan_state=${ { readlink -f /sys/class/drm/card*/device/driver; cat /sys/class/drm/card*/device/{vendor,device}; stat -c '%n %Y' /usr/share/vulkan/icd.d/* /usr/lib/libvulkan_*.so /usr/bin/vulkaninfo; printf '%s\n' "${VK_DRIVER_FILES-}${VK_ICD_FILENAMES-}"; } 2>/dev/null; }
+if [[ ! -f $vulkan_cache || $(<"$vulkan_cache") != "$vulkan_state"$'\n'@(yes|no) ]]; then
+    if VK_LOADER_DRIVERS_DISABLE='*lvp*' vulkaninfo --summary 2>/dev/null | grep 'deviceName' | grep -vq 'llvmpipe'; then
+        vulkan_state+=$'\n'yes
+    else
+        vulkan_state+=$'\n'no
+    fi
+    mkdir -p "${vulkan_cache%/*}" && printf '%s\n' "$vulkan_state" >"$vulkan_cache.new" &&
+        mv -f "$vulkan_cache.new" "$vulkan_cache"
+else
+    vulkan_state=$(<"$vulkan_cache")
+fi
+if [[ $vulkan_state == *$'\n'yes ]]; then
     unset QSG_RENDER_LOOP
     [[ -z $Vulkan_Supported ]] && export Vulkan_Supported=1
 else
@@ -45,11 +62,6 @@ if [[ "$1" == "wayland" ]]; then
 
 else
     # X11-specific configuration
-    RESOLUTION="$(xdpyinfo | awk '/dimensions/ {print $2}')"
-    SCREEN="$(xrandr | grep 'connected primary' | cut -f1 -d" ")"
-    WIDTH=${RESOLUTION//x*}
-    HEIGHT=${RESOLUTION//*x}
-
     [[ -z $MOZ_USE_XINPUT2 ]] && export MOZ_USE_XINPUT2=1
 fi
 
@@ -120,7 +132,10 @@ fi
 #-------------------------------------------------------------------------------
 desktopFile="/etc/big-default-config/desktop"
 if [[ ! -e "$HOME/.kdebiglinux/lastlogin" && -e "$desktopFile" ]]; then
-    big-theme-plasma --apply $(cut -f2 -d" " "$desktopFile") quiet
+    desktop_layout=$(cut -f2 -d" " "$desktopFile")
+    if [[ -n $desktop_layout ]]; then
+        big-theme-plasma --apply "$desktop_layout" quiet
+    fi
 fi
 
 #-------------------------------------------------------------------------------
@@ -188,7 +203,6 @@ plasmaWallpaper=${ kreadconfig6 --file ~/.config/plasma-org.kde.plasma.desktop-a
 
 # Create symlink for ksplash (remove file:// prefix if present)
 ln -sf "${plasmaWallpaper#file://}" /tmp/bigksplash.jpg
-chmod 777 /tmp/bigksplash.jpg
 
 #-------------------------------------------------------------------------------
 # Global Menu: Fix fullscreen when switching desktop layouts
@@ -222,20 +236,43 @@ portal-kde-verify.sh &
 sudo biglinux-backlight-restore 2>/dev/null &
 
 #-------------------------------------------------------------------------------
-# Fcitx Input Method Setup for Wayland
-# Fixes accent/special character input problems in GTK apps
+# On-screen Keyboard for Wayland
 #-------------------------------------------------------------------------------
-if [[ ! -e ~/.config/big_enabled_plasma_keyboard || -e /livefs-pkgs.txt ]] && \
-   [[ "$1" == "wayland" && -e /usr/share/applications/org.kde.plasma.keyboard.desktop ]] && \
-   ! grep -q 'InputMethod\[$e\]=' "$HOME/.config/kwinrc"; then
-    # Mark as enabled to only run once
-    : > ~/.config/big_enabled_plasma_keyboard
-
-    # Add InputMethod config (without [$e] due to kwriteconfig6 limitation)
-    kwriteconfig6 --group "Wayland" --key 'InputMethod$e' --file "$HOME/.config/kwinrc" "/usr/share/applications/org.kde.plasma.keyboard.desktop"
-
-    # Fix the key format: InputMethod$e -> InputMethod[$e]
-    sed -i 's|InputMethod$e|InputMethod[$e]|g' "$HOME/.config/kwinrc"
+# KWin keeps the keyboard its InputMethod names running for the whole
+# session (about 135 MB in a VM), and without a touchscreen it never opens on
+# its own, so it is named on touchscreens only. A choice made in System
+# Settings is left alone: the marker holds what was last written here (empty
+# from older versions, which always wrote the keyboard), and "user" once that
+# changed.
+keyboard_desktop=/usr/share/applications/org.kde.plasma.keyboard.desktop
+keyboard_marker=$HOME/.config/big_enabled_plasma_keyboard
+if [[ $1 == wayland && -e $keyboard_desktop ]]; then
+    keyboard_written=
+    [[ -f $keyboard_marker ]] && keyboard_written=$(<"$keyboard_marker")
+    keyboard_now=$(kreadconfig6 --file kwinrc --group Wayland --key InputMethod)
+    # Another input method (fcitx5, Maliit) is the person's; so is an empty
+    # value where this script had written the keyboard.
+    if [[ -n $keyboard_now && $keyboard_now != "$keyboard_desktop" ]]; then
+        keyboard_written=user
+    fi
+    case $keyboard_written in
+    '' | on) [[ ! -e $keyboard_marker || -n $keyboard_now ]] || keyboard_written=user ;;
+    off) [[ -z $keyboard_now ]] || keyboard_written=user ;;
+    esac
+    if [[ $keyboard_written == user ]]; then
+        printf 'user\n' >"$keyboard_marker"
+    else
+        if grep -qs '^E:ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:*; then
+            keyboard_written=on
+        else
+            keyboard_written=off
+            keyboard_desktop=
+        fi
+        if [[ $keyboard_now != "$keyboard_desktop" ]]; then
+            kwriteconfig6 --file kwinrc --group Wayland --key InputMethod "$keyboard_desktop"
+        fi
+        printf '%s\n' "$keyboard_written" >"$keyboard_marker"
+    fi
 fi
 
 #-------------------------------------------------------------------------------
@@ -244,7 +281,7 @@ fi
 if [[ ! -e "$HOME/.config/klassy/klassy-verify-update" ]]; then
     cp -f /usr/share/biglinux/themes/biglinux/.config/klassy/klassyrc "$HOME/.config/klassy/klassyrc"
     cp -f /usr/share/biglinux/themes/biglinux/.config/klassy/windecopresetsrc "$HOME/.config/klassy/windecopresetsrc"
-    > "$HOME/.config/klassy/klassy-verify-update"
+    : >"$HOME/.config/klassy/klassy-verify-update"
 fi
 
 #-------------------------------------------------------------------------------

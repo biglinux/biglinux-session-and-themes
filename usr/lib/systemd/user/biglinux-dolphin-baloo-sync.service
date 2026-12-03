@@ -5,7 +5,10 @@
 Description=BigLinux Dolphin Baloo Sync
 Documentation=https://github.com/biglinux
 PartOf=graphical-session.target
-After=plasma-core.target kde-baloo.service
+# A target waits for the units it wants unless they start after it.
+After=graphical-session.target
+# Accounts of system services, the SDDM greeter among them, have no Dolphin.
+ConditionUser=!@system
 
 [Service]
 Type=oneshot
@@ -13,4 +16,4 @@ ExecStart=/usr/bin/biglinux-dolphin-baloo-sync
 Slice=session.slice
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target

@@ -74,7 +74,7 @@ DialogHeight=540
 DialogWidth=720
 
 [Containments][38][Applets][38][Configuration][General]
-launchers=preferred://filemanager,preferred://browser,applications:org.gnome.Calculator.desktop,applications:org.kde.kate.desktop,applications:big-store.desktop,applications:bigcontrolcenter.desktop
+launchers=preferred://filemanager,preferred://browser,applications:org.gnome.Calculator.desktop,applications:org.kde.kate.desktop,applications:org.manjaro.pamac.manager.desktop,applications:bigcontrolcenter.desktop
 middleClickAction=None
 interactiveMute=false
 showOnlyCurrentScreen=true
@@ -397,7 +397,7 @@ DialogHeight=540
 DialogWidth=720
 
 [Containments][42][Applets][38][Configuration][General]
-launchers=preferred://filemanager,preferred://browser,applications:org.gnome.Calculator.desktop,applications:org.kde.kate.desktop,applications:big-store.desktop,applications:bigcontrolcenter.desktop
+launchers=preferred://filemanager,preferred://browser,applications:org.gnome.Calculator.desktop,applications:org.kde.kate.desktop,applications:org.manjaro.pamac.manager.desktop,applications:bigcontrolcenter.desktop
 middleClickAction=None
 interactiveMute=false
 showOnlyCurrentScreen=true
@@ -681,7 +681,7 @@ DialogHeight=540
 DialogWidth=720
 
 [Containments][46][Applets][38][Configuration][General]
-launchers=preferred://filemanager,preferred://browser,applications:org.gnome.Calculator.desktop,applications:org.kde.kate.desktop,applications:big-store.desktop,applications:bigcontrolcenter.desktop
+launchers=preferred://filemanager,preferred://browser,applications:org.gnome.Calculator.desktop,applications:org.kde.kate.desktop,applications:org.manjaro.pamac.manager.desktop,applications:bigcontrolcenter.desktop
 middleClickAction=None
 interactiveMute=false
 showOnlyCurrentScreen=true
@@ -965,7 +965,7 @@ DialogHeight=540
 DialogWidth=720
 
 [Containments][50][Applets][38][Configuration][General]
-launchers=preferred://filemanager,preferred://browser,applications:org.gnome.Calculator.desktop,applications:org.kde.kate.desktop,applications:big-store.desktop,applications:bigcontrolcenter.desktop
+launchers=preferred://filemanager,preferred://browser,applications:org.gnome.Calculator.desktop,applications:org.kde.kate.desktop,applications:org.manjaro.pamac.manager.desktop,applications:bigcontrolcenter.desktop
 middleClickAction=None
 interactiveMute=false
 showOnlyCurrentScreen=true
