@@ -25,5 +25,5 @@ BorderSize=None
 BorderSizeAuto=false
 ButtonsOnLeft=XIA
 ButtonsOnRight=M
-library=org.kde.klassy
-theme=Klassy
+library=org.biglinux.big-decoration
+theme=Big

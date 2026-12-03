@@ -302,12 +302,18 @@ if [[ ! -e $style_marker ]]; then
 fi
 
 #-------------------------------------------------------------------------------
-# Klassy fix theme after update to 6.5 or more recently version
+# Window decoration: the BigLinux themes moved from Klassy to Big
 #-------------------------------------------------------------------------------
-if [[ ! -e "$HOME/.config/klassy/klassy-verify-update" ]]; then
-    cp -f /usr/share/biglinux/themes/biglinux/.config/klassy/klassyrc "$HOME/.config/klassy/klassyrc"
-    cp -f /usr/share/biglinux/themes/biglinux/.config/klassy/windecopresetsrc "$HOME/.config/klassy/windecopresetsrc"
-    > "$HOME/.config/klassy/klassy-verify-update"
+# Every BigLinux theme and the new-user setup chose Klassy, which the package no
+# longer installs, so a login on it moves to Big once.
+decoration_marker=$HOME/.config/big_decoration_migrated
+if [[ ! -e $decoration_marker ]]; then
+    if [[ ${ kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library; } == org.kde.klassy ]]; then
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.biglinux.big-decoration
+        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Big
+    fi
+    [[ ${ kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library; } == org.kde.klassy ]] ||
+        : >"$decoration_marker"
 fi
 
 #-------------------------------------------------------------------------------
