@@ -99,7 +99,7 @@ The primary entry point. It orchestrates the setup of:
 ### `big-theme-plasma` & `big-theme-apps`
 The consistency engines. They synchronize:
 - **Plasma**: Color schemes, window decorations, icons, quarks.
-- **Applications**: GTK2/3/4 themes, Qt5/6 styles, and Kvantum themes.
+- **Applications**: GTK2/3/4 themes and Qt5/6 styles (Big).
 
 ### `big-wallpaper-random`
 A smart wallpaper manager that:
@@ -148,7 +148,7 @@ big-wallpaper-random
 
 ### Dependencies
 - `plasma-workspace`, `plasma-framework`
-- `kvantum`, `qt5-base`, `qt6-base`
+- `big-qt-theme`, `qt5-base`, `qt6-base`
 - `gtk3`, `gtk4`
 
 ---

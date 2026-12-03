@@ -88,11 +88,17 @@ case "$1" in
 
                 # Reset and reapply icon theme (fixes kwin button icons)
                 kwriteconfig6 --group Icons --key Theme ""
-                /usr/lib/plasma-changeicons ${ kreadconfig6 --group Icons --key Theme --file "$folder/$2/.config/kdeglobals"; }
+                icon_theme=${ kreadconfig6 --group Icons --key Theme --file "$folder/$2/.config/kdeglobals"; }
+                if [[ -n $icon_theme ]]; then
+                    /usr/lib/plasma-changeicons "$icon_theme"
+                fi
 
                 # Workaround: change then revert color scheme for immediate update
-                plasma-apply-colorscheme KvArc
-                plasma-apply-colorscheme ${ kreadconfig6 --group General --key ColorScheme --file "$folder/$2/.config/kdeglobals"; }
+                plasma-apply-colorscheme BreezeClassic
+                color_scheme=${ kreadconfig6 --group General --key ColorScheme --file "$folder/$2/.config/kdeglobals"; }
+                if [[ -n $color_scheme ]]; then
+                    plasma-apply-colorscheme "$color_scheme"
+                fi
 
                 # Configure GTK theme via D-Bus
                 gtk_theme=${ grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=; }
