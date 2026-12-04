@@ -25,5 +25,5 @@ BorderSize=None
 BorderSizeAuto=false
 ButtonsOnLeft=XIA
 ButtonsOnRight=M
-library=org.biglinux.big-decoration
-theme=Big
+library=org.kde.breeze
+theme=Breeze

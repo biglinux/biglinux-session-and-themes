@@ -302,16 +302,34 @@ if [[ ! -e $style_marker ]]; then
 fi
 
 #-------------------------------------------------------------------------------
-# Window decoration: the BigLinux themes moved from Klassy to Big
+# Window decoration: the themes moved from Klassy to Big and Breeze
 #-------------------------------------------------------------------------------
-# Every BigLinux theme and the new-user setup chose Klassy, which the package no
-# longer installs, so a login on it moves to Big once.
+# Every theme and the new-user setup chose Klassy, which the package no longer
+# installs. A login still on it takes its theme's decoration once: Breeze for
+# the Breeze themes, Big for the others. The Next-G window buttons, set to draw
+# Klassy's, follow the window decoration instead, in the panel and in the
+# layouts kept for theme changes.
 decoration_marker=$HOME/.config/big_decoration_migrated
 if [[ ! -e $decoration_marker ]]; then
     if [[ ${ kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library; } == org.kde.klassy ]]; then
-        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.biglinux.big-decoration
-        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Big
+        case ${ cat -- "$HOME/.big_desktop_theme" 2>/dev/null; } in
+        breeze*)
+            kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.kde.breeze
+            kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Breeze
+            ;;
+        *)
+            kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library org.biglinux.big-decoration
+            kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme Big
+            ;;
+        esac
     fi
+    for applets in "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" \
+        "$HOME"/.kdebiglinux/*/plasma-org.kde.plasma.desktop-appletsrc; do
+        if [[ -f $applets ]] && grep -q '^selectedPlugin=org.kde.klassy$' "$applets"; then
+            sed -i -e 's/^selectedPlugin=org.kde.klassy$/selectedPlugin=org.biglinux.big-decoration/' \
+                -e 's/^useCurrentDecoration=false$/useCurrentDecoration=true/' "$applets"
+        fi
+    done
     [[ ${ kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library; } == org.kde.klassy ]] ||
         : >"$decoration_marker"
 fi
