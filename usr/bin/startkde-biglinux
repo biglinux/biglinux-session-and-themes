@@ -243,7 +243,7 @@ sudo biglinux-backlight-restore 2>/dev/null &
 # in System Settings is left alone: the marker holds what was last written
 # here (empty from older versions, which always wrote the keyboard), and
 # "user" once that changed.
-layouts_compose_cedilla() {
+layouts_need_cedilla_input_method() {
     local layouts variants index
     layouts=${ kreadconfig6 --file kxkbrc --group Layout --key LayoutList; }
     variants=${ kreadconfig6 --file kxkbrc --group Layout --key VariantList; }
@@ -283,7 +283,7 @@ if [[ $1 == wayland && -e $keyboard_desktop ]]; then
     if [[ $keyboard_written == user ]]; then
         printf 'user\n' >"$keyboard_marker"
     else
-        if grep -qs '^E:ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:* || layouts_compose_cedilla; then
+        if grep -qs '^E:ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:* || layouts_need_cedilla_input_method; then
             keyboard_written=on
         else
             keyboard_written=off
@@ -330,10 +330,10 @@ fi
 #-------------------------------------------------------------------------------
 # Every theme and the new-user setup chose Klassy, which the package no longer
 # installs. A login still on it takes its theme's decoration once: Breeze for
-# the Breeze themes, Big for the others. The Next-G window buttons, set to draw
-# Klassy's, draw the same decoration, in the panel and in the layouts kept for
-# theme changes; the applet names it, since its "current decoration" reads a
-# KWin group that KWin no longer writes.
+# the Breeze themes, Big for the others. The Next-G window buttons drew
+# Klassy's; they now follow the decoration the themes name in the
+# org.kde.kdecoration3 group, the one the applet reads, in the panel and in the
+# layout backups big-theme-plasma keeps.
 decoration_marker=$HOME/.config/big_decoration_migrated
 if [[ ! -e $decoration_marker ]]; then
     case ${ cat -- "$HOME/.big_desktop_theme" 2>/dev/null; } in
@@ -341,13 +341,16 @@ if [[ ! -e $decoration_marker ]]; then
     *) decoration=(org.biglinux.big-decoration Big) ;;
     esac
     if [[ ${ kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library; } == org.kde.klassy ]]; then
-        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key library "${decoration[0]}"
-        kwriteconfig6 --file kwinrc --group org.kde.kdecoration2 --key theme "${decoration[1]}"
+        for group in org.kde.kdecoration2 org.kde.kdecoration3; do
+            kwriteconfig6 --file kwinrc --group "$group" --key library "${decoration[0]}"
+            kwriteconfig6 --file kwinrc --group "$group" --key theme "${decoration[1]}"
+        done
     fi
     for applets in "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" \
         "$HOME"/.kdebiglinux/*/plasma-org.kde.plasma.desktop-appletsrc; do
         if [[ -f $applets ]] && grep -q '^selectedPlugin=org.kde.klassy$' "$applets"; then
-            sed -i "s/^selectedPlugin=org.kde.klassy$/selectedPlugin=${decoration[0]}/" "$applets"
+            sed -i -e "s/^selectedPlugin=org.kde.klassy$/selectedPlugin=${decoration[0]}/" \
+                -e 's/^useCurrentDecoration=false$/useCurrentDecoration=true/' "$applets"
         fi
     done
     [[ ${ kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library; } == org.kde.klassy ]] ||
