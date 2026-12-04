@@ -236,11 +236,35 @@ sudo biglinux-backlight-restore 2>/dev/null &
 # On-screen Keyboard for Wayland
 #-------------------------------------------------------------------------------
 # KWin keeps the keyboard its InputMethod names running for the whole
-# session (about 135 MB in a VM), and without a touchscreen it never opens on
-# its own, so it is named on touchscreens only. A choice made in System
-# Settings is left alone: the marker holds what was last written here (empty
-# from older versions, which always wrote the keyboard), and "user" once that
-# changed.
+# session (about 135 MB in a VM), so it is named only where it is needed: on
+# touchscreens, and with a layout that has no ç key but dead accents, where
+# Chromium browsers turn ´ then c into ć unless an input method composes it
+# by the locale. A layout change takes effect at the next login. A choice made
+# in System Settings is left alone: the marker holds what was last written
+# here (empty from older versions, which always wrote the keyboard), and
+# "user" once that changed.
+layouts_compose_cedilla() {
+    local layouts variants index
+    layouts=${ kreadconfig6 --file kxkbrc --group Layout --key LayoutList; }
+    variants=${ kreadconfig6 --file kxkbrc --group Layout --key VariantList; }
+    if [[ -z $layouts ]]; then
+        # No layout of the person's own: the system's, as the installer set it.
+        layouts=${ sed -n 's/^[[:space:]]*Option[[:space:]]*"XkbLayout"[[:space:]]*"\(.*\)".*/\1/p' /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }
+        variants=${ sed -n 's/^[[:space:]]*Option[[:space:]]*"XkbVariant"[[:space:]]*"\(.*\)".*/\1/p' /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }
+    fi
+    local -a layout_list variant_list
+    IFS=, read -ra layout_list <<<"$layouts"
+    IFS=, read -ra variant_list <<<"$variants"
+    for index in "${!layout_list[@]}"; do
+        if [[ ${layout_list[index]} == us ]]; then
+            case ${variant_list[index]-} in
+            intl | alt-intl) return 0 ;;
+            esac
+        fi
+    done
+    return 1
+}
+
 keyboard_desktop=/usr/share/applications/org.kde.plasma.keyboard.desktop
 keyboard_marker=$HOME/.config/big_enabled_plasma_keyboard
 if [[ $1 == wayland && -e $keyboard_desktop ]]; then
@@ -259,7 +283,7 @@ if [[ $1 == wayland && -e $keyboard_desktop ]]; then
     if [[ $keyboard_written == user ]]; then
         printf 'user\n' >"$keyboard_marker"
     else
-        if grep -qs '^E:ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:*; then
+        if grep -qs '^E:ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:* || layouts_compose_cedilla; then
             keyboard_written=on
         else
             keyboard_written=off
