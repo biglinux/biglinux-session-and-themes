@@ -19,7 +19,7 @@
 # itself or a loader override change.
 # llvmpipe is left out of the probe: it never counts, and it alone loads LLVM.
 vulkan_cache=${XDG_CACHE_HOME:-$HOME/.cache}/biglinux/hardware-vulkan
-vulkan_state=${ { readlink -f /sys/class/drm/card*/device/driver; cat /sys/class/drm/card*/device/{vendor,device}; stat -c '%n %Y' /usr/share/vulkan/icd.d/* /usr/lib/libvulkan_*.so /usr/bin/vulkaninfo; printf '%s\n' "${VK_DRIVER_FILES-}${VK_ICD_FILENAMES-}"; } 2>/dev/null; }
+vulkan_state=${ { readlink -f /sys/class/drm/card*/device/driver; cat /sys/class/drm/card*/device/{vendor,device}; stat -c '%n %Y' /usr/share/vulkan/icd.d/* /usr/lib/libvulkan_*.so /usr/bin/vulkaninfo; printf '%s\n' "${VK_DRIVER_FILES-}${VK_ICD_FILENAMES-}" "${VK_ADD_DRIVER_FILES-}" "${VK_LOADER_DRIVERS_SELECT-}"; } 2>/dev/null; }
 if [[ ! -f $vulkan_cache || $(<"$vulkan_cache") != "$vulkan_state"$'\n'@(yes|no) ]]; then
     if VK_LOADER_DRIVERS_DISABLE='*lvp*' vulkaninfo --summary 2>/dev/null | grep 'deviceName' | grep -vq 'llvmpipe'; then
         vulkan_state+=$'\n'yes
@@ -132,7 +132,10 @@ fi
 #-------------------------------------------------------------------------------
 desktopFile="/etc/big-default-config/desktop"
 if [[ ! -e "$HOME/.kdebiglinux/lastlogin" && -e "$desktopFile" ]]; then
-    big-theme-plasma --apply $(cut -f2 -d" " "$desktopFile") quiet
+    desktop_layout=$(cut -f2 -d" " "$desktopFile")
+    if [[ -n $desktop_layout ]]; then
+        big-theme-plasma --apply "$desktop_layout" quiet
+    fi
 fi
 
 #-------------------------------------------------------------------------------

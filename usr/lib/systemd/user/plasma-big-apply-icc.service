@@ -7,7 +7,7 @@ Documentation=https://github.com/biglinux
 ConditionUser=!@system
 PartOf=graphical-session.target
 # A target waits for the units it wants unless they start after it.
-After=graphical-session.target
+After=plasma-workspace.target
 After=plasma-kscreen.service plasma-kwin_wayland.service
 
 [Service]
@@ -19,4 +19,5 @@ Restart=on-failure
 Slice=session.slice
 
 [Install]
-WantedBy=graphical-session.target
+# Plasma only: kscreen-doctor aborts without KWin.
+WantedBy=plasma-workspace.target

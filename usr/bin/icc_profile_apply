@@ -81,7 +81,7 @@ for OUTPUT in $OUTPUTS; do
         # Create marker file to prevent auto-apply on next boot
         if [[ ! -e "$HOME/.kdebiglinux/icc_profile_used" ]]; then
             mkdir -p ~/.kdebiglinux
-            > "$HOME/.kdebiglinux/icc_profile_used"
+            : >"$HOME/.kdebiglinux/icc_profile_used"
         fi
     else
         # Remove ICC profile and revert to sRGB

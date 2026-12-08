@@ -24,9 +24,10 @@ pre_remove() {
 }
 
 post_upgrade() {
-    # Both units used to be wanted by default.target.
-    rm -f /etc/systemd/user/default.target.wants/plasma-big-apply-icc.service \
-        /etc/systemd/user/default.target.wants/biglinux-dolphin-baloo-sync.service
-    systemctl --global enable plasma-big-apply-icc
+    # Earlier releases linked both units under default.target, and the ICC unit
+    # later under graphical-session.target. reenable drops every old link of the
+    # ICC unit; the Baloo unit's is removed by hand.
+    rm -f /etc/systemd/user/default.target.wants/biglinux-dolphin-baloo-sync.service
+    systemctl --global reenable plasma-big-apply-icc
     systemctl --global enable biglinux-dolphin-baloo-sync
 }

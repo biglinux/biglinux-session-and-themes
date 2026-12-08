@@ -105,7 +105,10 @@ case "$1" in
 		echo "No start services"
 	else
 		qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure
-		qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme $(qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.gtkTheme)
+		gtk_theme=$(qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.gtkTheme)
+		if [[ -n $gtk_theme ]]; then
+			qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme "$gtk_theme"
+		fi
 		systemctl --user start plasma-plasmashell
 
 		# Lock the widgets. The scripting interface appears after plasmashell
@@ -125,8 +128,9 @@ case "$1" in
 	#-----------------------------------------------------------------------
 	# List Available Themes
 	#-----------------------------------------------------------------------
-	for i in $(ls /usr/share/biglinux/kdebiglinux/); do
-		echo "$i"
+	for i in /usr/share/biglinux/kdebiglinux/*; do
+		[[ -e $i ]] || continue
+		echo "${i##*/}"
 	done
 	exit
 	;;

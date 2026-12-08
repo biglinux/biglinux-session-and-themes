@@ -101,7 +101,10 @@ case "$1" in
                 fi
 
                 # Configure GTK theme via D-Bus
-                qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme ${ grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=; }
+                gtk_theme=${ grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=; }
+                if [[ -n $gtk_theme ]]; then
+                    qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme "$gtk_theme"
+                fi
 
                 # Restart portal for theme changes to take effect
                 systemctl --user restart plasma-xdg-desktop-portal-kde.service
@@ -119,8 +122,9 @@ case "$1" in
         #-----------------------------------------------------------------------
         # List Available Themes
         #-----------------------------------------------------------------------
-        for i in $(ls $folder); do
-            echo "$i"
+        for i in "$folder"/*; do
+            [[ -e $i ]] || continue
+            echo "${i##*/}"
         done
         exit
         ;;
