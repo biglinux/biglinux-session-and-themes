@@ -46,6 +46,11 @@ case "$1" in
                     exit
                     ;;
                 *)
+                    # Only for a theme there is to apply in BigStyle's place.
+                    if [[ ! -e $folder/$2 ]]; then
+                        echo "Theme not found."
+                        exit 1
+                    fi
                     if ! bigstyle restore; then
                         echo "big-theme-apps: BigStyle could not put back the desktop from before it" >&2
                         exit 1
