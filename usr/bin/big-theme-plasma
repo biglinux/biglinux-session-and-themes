@@ -112,15 +112,11 @@ case "$1" in
 		systemctl --user start plasma-plasmashell
 
 		# Lock the widgets. The scripting interface appears after plasmashell
-		# takes its bus name, so the call is retried for about 10 s.
-		deadline=$((SECONDS + 10))
-		until timeout 2 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript "lockCorona(true)" >/dev/null 2>&1; do
-			if ((SECONDS >= deadline)); then
-				echo "Could not lock the Plasma widgets" >&2
-				break
-			fi
-			sleep 0.5
-		done
+		# takes its bus name, so the call is retried, for 10 s in all.
+		# --foreground keeps each call in the group the outer timeout ends.
+		if ! timeout 10 bash -c 'until timeout --foreground 2 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript "lockCorona(true)"; do sleep 0.5; done' >/dev/null 2>&1; then
+			echo "Could not lock the Plasma widgets" >&2
+		fi
 	fi
 	;;
 
