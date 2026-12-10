@@ -41,7 +41,6 @@ case "$1" in
 		echo "No stop services"
 	else
 		systemctl --user stop plasma-plasmashell
-		systemctl --user stop plasma-kglobalaccel.service
 	fi
 
 	LAST_USED="$(<"$HOME/.kdebiglinux/lastused")"
@@ -97,9 +96,6 @@ case "$1" in
 		kwriteconfig6 --file ~/.config/kdeglobals --group Icons --key "Theme" "breeze"
 	fi
 
-	# Run theme-specific desktop tweaks
-	/usr/share/biglinux/multi-kde/$2
-
 	# Enable GTK config module in KDE
 	kwriteconfig6 --group Module-gtkconfig --file ~/.config/kded6rc --key autoload true
 
@@ -110,22 +106,32 @@ case "$1" in
 		echo "No start services"
 	else
 		qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure
-		qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme $(qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.gtkTheme)
-		gtk-reload.py
+		gtk_theme=$(qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.gtkTheme)
+		if [[ -n $gtk_theme ]]; then
+			qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme "$gtk_theme"
+		fi
 		systemctl --user start plasma-plasmashell
-		systemctl --user start plasma-kglobalaccel.service
-	fi
 
-	# lock after theme changes
-	qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript "lockCorona(true)"
+		# Lock the widgets. The scripting interface appears after plasmashell
+		# takes its bus name, so the call is retried for about 10 s.
+		deadline=$((SECONDS + 10))
+		until timeout 2 qdbus6 org.kde.plasmashell /PlasmaShell evaluateScript "lockCorona(true)" >/dev/null 2>&1; do
+			if ((SECONDS >= deadline)); then
+				echo "Could not lock the Plasma widgets" >&2
+				break
+			fi
+			sleep 0.5
+		done
+	fi
 	;;
 
 --list)
 	#-----------------------------------------------------------------------
 	# List Available Themes
 	#-----------------------------------------------------------------------
-	for i in $(ls /usr/share/biglinux/kdebiglinux/); do
-		echo "$i"
+	for i in /usr/share/biglinux/kdebiglinux/*; do
+		[[ -e $i ]] || continue
+		echo "${i##*/}"
 	done
 	exit
 	;;
