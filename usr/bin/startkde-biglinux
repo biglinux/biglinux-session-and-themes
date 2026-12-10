@@ -331,33 +331,67 @@ fi
 #-------------------------------------------------------------------------------
 # Window decoration: the themes moved from Klassy to Big and Breeze
 #-------------------------------------------------------------------------------
-# Every theme and the new-user setup chose Klassy, which the package no longer
-# installs. A login still on it takes its theme's decoration once: Breeze for
-# the Breeze themes, Big for the others. The Next-G window buttons drew
-# Klassy's; they now follow the decoration the themes name in the
-# org.kde.kdecoration3 group, the one the applet reads, in the panel and in the
-# layout backups big-theme-plasma keeps.
+# A login still on Klassy, which the package does not install, takes its
+# theme's decoration once: Breeze for the Breeze themes, Big for the others.
+# Window buttons applets showing Klassy's buttons, in the panel and in the
+# layout backups big-theme-plasma keeps, follow the same decoration.
+move_applets() {
+    local moved
+    moved=${ mktemp -- "$1.XXXXXX"; } || return 1
+    if awk -v plugin="${decoration[0]}" '
+        function flush(i) {
+            for (i = 1; i <= lines; i++) {
+                if (klassy && group[i] == "selectedPlugin=org.kde.klassy") {
+                    group[i] = "selectedPlugin=" plugin
+                } else if (klassy && group[i] == "useCurrentDecoration=false") {
+                    group[i] = "useCurrentDecoration=true"
+                }
+                print group[i]
+            }
+            lines = klassy = 0
+        }
+        /^\[/ { flush() }
+        { group[++lines] = $0 }
+        $0 == "selectedPlugin=org.kde.klassy" { klassy = 1 }
+        END { flush() }
+    ' "$1" >"$moved" && mv -f -- "$moved" "$1"; then
+        return 0
+    fi
+    rm -f -- "$moved"
+    return 1
+}
+
 decoration_marker=$HOME/.config/big_decoration_migrated
 if [[ ! -e $decoration_marker ]]; then
     case ${ cat -- "$HOME/.big_desktop_theme" 2>/dev/null; } in
     breeze*) decoration=(org.kde.breeze Breeze) ;;
     *) decoration=(org.biglinux.big-decoration Big) ;;
     esac
-    if [[ ${ kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library; } == org.kde.klassy ]]; then
-        for group in org.kde.kdecoration2 org.kde.kdecoration3; do
-            kwriteconfig6 --file kwinrc --group "$group" --key library "${decoration[0]}"
-            kwriteconfig6 --file kwinrc --group "$group" --key theme "${decoration[1]}"
-        done
-    fi
+    # Marked once every step landed: a failed one is tried again at the next
+    # login, even after KWin moved.
+    complete=1
+    kwin_library=${ kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library; }
+    for group in org.kde.kdecoration2 org.kde.kdecoration3; do
+        if [[ $kwin_library == org.kde.klassy ||
+            ${ kreadconfig6 --file kwinrc --group "$group" --key library; } == org.kde.klassy ]]; then
+            kwriteconfig6 --file kwinrc --group "$group" --key library "${decoration[0]}" || complete=0
+            kwriteconfig6 --file kwinrc --group "$group" --key theme "${decoration[1]}" || complete=0
+        fi
+    done
     for applets in "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" \
         "$HOME"/.kdebiglinux/*/plasma-org.kde.plasma.desktop-appletsrc; do
         if [[ -f $applets ]] && grep -q '^selectedPlugin=org.kde.klassy$' "$applets"; then
-            sed -i -e "s/^selectedPlugin=org.kde.klassy$/selectedPlugin=${decoration[0]}/" \
-                -e 's/^useCurrentDecoration=false$/useCurrentDecoration=true/' "$applets"
+            move_applets "$applets" || complete=0
         fi
     done
-    [[ ${ kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library; } == org.kde.klassy ]] ||
-        : >"$decoration_marker"
+    # kwriteconfig6 may succeed without saving: what KWin and the applets read
+    # decides.
+    for group in org.kde.kdecoration2 org.kde.kdecoration3; do
+        if [[ ${ kreadconfig6 --file kwinrc --group "$group" --key library; } == org.kde.klassy ]]; then
+            complete=0
+        fi
+    done
+    ((complete)) && : >"$decoration_marker"
 fi
 
 #-------------------------------------------------------------------------------
