@@ -48,8 +48,8 @@ ForegroundPositive=57,255,140
 ForegroundVisited=216,125,255
 
 [Colors:Selection]
-BackgroundAlternate=22,98,192
-BackgroundNormal=28,113,216
+BackgroundAlternate=28,113,216
+BackgroundNormal=53,132,228
 DecorationFocus=85,255,255
 DecorationHover=155,223,255
 ForegroundActive=255,255,255
@@ -124,7 +124,7 @@ Theme=bigicons-papient
 AnimationDurationFactor=0.5
 ShowDeleteCommand=true
 ShowIconsInMenuItems=true
-ShowIconsOnPushButtons=true
+ShowIconsOnPushButtons=false
 SingleClick=false
 contrast=4
 widgetStyle=Big
