@@ -293,9 +293,9 @@ DialogWidth=917
 buttonSizePercentage=70
 buttons=3|4|5|10|2|9
 containmentType=Plasma
-selectedPlugin=org.kde.klassy
+selectedPlugin=org.biglinux.big-decoration
 spacing=16
-useCurrentDecoration=false
+useCurrentDecoration=true
 visibility=ActiveMaximizedWindow
 
 [Containments][40][Applets][70]
@@ -618,9 +618,9 @@ DialogWidth=720
 [Containments][44][Applets][67][Configuration][General]
 buttons=3|4|5|10|2|9
 containmentType=Plasma
-selectedPlugin=org.kde.klassy
+selectedPlugin=org.biglinux.big-decoration
 selectedScheme=/usr/share/color-schemes/BigAdwaitaRound.colors
-useCurrentDecoration=false
+useCurrentDecoration=true
 visibility=ActiveMaximizedWindow
 
 [Containments][44][Applets][70]
@@ -902,9 +902,9 @@ DialogWidth=720
 [Containments][48][Applets][67][Configuration][General]
 buttons=3|4|5|10|2|9
 containmentType=Plasma
-selectedPlugin=org.kde.klassy
+selectedPlugin=org.biglinux.big-decoration
 selectedScheme=/usr/share/color-schemes/BigAdwaitaRound.colors
-useCurrentDecoration=false
+useCurrentDecoration=true
 visibility=ActiveMaximizedWindow
 
 [Containments][48][Applets][70]
@@ -1186,9 +1186,9 @@ DialogWidth=720
 [Containments][52][Applets][67][Configuration][General]
 buttons=3|4|5|10|2|9
 containmentType=Plasma
-selectedPlugin=org.kde.klassy
+selectedPlugin=org.biglinux.big-decoration
 selectedScheme=/usr/share/color-schemes/BigAdwaitaRound.colors
-useCurrentDecoration=false
+useCurrentDecoration=true
 visibility=ActiveMaximizedWindow
 
 [Containments][52][Applets][70]

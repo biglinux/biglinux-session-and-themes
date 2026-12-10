@@ -239,11 +239,35 @@ sudo biglinux-backlight-restore 2>/dev/null &
 # On-screen Keyboard for Wayland
 #-------------------------------------------------------------------------------
 # KWin keeps the keyboard its InputMethod names running for the whole
-# session (about 135 MB in a VM), and without a touchscreen it never opens on
-# its own, so it is named on touchscreens only. A choice made in System
-# Settings is left alone: the marker holds what was last written here (empty
-# from older versions, which always wrote the keyboard), and "user" once that
-# changed.
+# session (about 135 MB in a VM), so it is named only where it is needed: on
+# touchscreens, and with a layout that has no ç key but dead accents, where
+# Chromium browsers turn ´ then c into ć unless an input method composes it
+# by the locale. A layout change takes effect at the next login. A choice made
+# in System Settings is left alone: the marker holds what was last written
+# here (empty from older versions, which always wrote the keyboard), and
+# "user" once that changed.
+layouts_need_cedilla_input_method() {
+    local layouts variants index
+    layouts=${ kreadconfig6 --file kxkbrc --group Layout --key LayoutList; }
+    variants=${ kreadconfig6 --file kxkbrc --group Layout --key VariantList; }
+    if [[ -z $layouts ]]; then
+        # No layout of the person's own: the system's, as the installer set it.
+        layouts=${ sed -n 's/^[[:space:]]*Option[[:space:]]*"XkbLayout"[[:space:]]*"\(.*\)".*/\1/p' /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }
+        variants=${ sed -n 's/^[[:space:]]*Option[[:space:]]*"XkbVariant"[[:space:]]*"\(.*\)".*/\1/p' /etc/X11/xorg.conf.d/00-keyboard.conf 2>/dev/null; }
+    fi
+    local -a layout_list variant_list
+    IFS=, read -ra layout_list <<<"$layouts"
+    IFS=, read -ra variant_list <<<"$variants"
+    for index in "${!layout_list[@]}"; do
+        if [[ ${layout_list[index]} == us ]]; then
+            case ${variant_list[index]-} in
+            intl | alt-intl) return 0 ;;
+            esac
+        fi
+    done
+    return 1
+}
+
 keyboard_desktop=/usr/share/applications/org.kde.plasma.keyboard.desktop
 keyboard_marker=$HOME/.config/big_enabled_plasma_keyboard
 if [[ $1 == wayland && -e $keyboard_desktop ]]; then
@@ -262,7 +286,7 @@ if [[ $1 == wayland && -e $keyboard_desktop ]]; then
     if [[ $keyboard_written == user ]]; then
         printf 'user\n' >"$keyboard_marker"
     else
-        if grep -qs '^E:ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:*; then
+        if grep -qs '^E:ID_INPUT_TOUCHSCREEN=1' /run/udev/data/c13:* || layouts_need_cedilla_input_method; then
             keyboard_written=on
         else
             keyboard_written=off
@@ -276,12 +300,104 @@ if [[ $1 == wayland && -e $keyboard_desktop ]]; then
 fi
 
 #-------------------------------------------------------------------------------
-# Klassy fix theme after update to 6.5 or more recently version
+# Qt style: the BigLinux themes moved from Kvantum to Big
 #-------------------------------------------------------------------------------
-if [[ ! -e "$HOME/.config/klassy/klassy-verify-update" ]]; then
-    cp -f /usr/share/biglinux/themes/biglinux/.config/klassy/klassyrc "$HOME/.config/klassy/klassyrc"
-    cp -f /usr/share/biglinux/themes/biglinux/.config/klassy/windecopresetsrc "$HOME/.config/klassy/windecopresetsrc"
-    : >"$HOME/.config/klassy/klassy-verify-update"
+# A login still on the Kvantum setup the BigLinux and BigLinux Dark themes
+# wrote (their widgetStyle and an unmodified kvantum.kvconfig) switches to Big,
+# once. Kvantum with any other theme or setting is the person's choice and
+# stays. Without this, removing Kvantum would leave Qt programs on a style
+# that no longer exists.
+kvantum_is_biglinux_default() {
+    local kvantum_config=$HOME/.config/Kvantum/kvantum.kvconfig
+    [[ -f $kvantum_config ]] || return 1
+    case ${ kreadconfig6 --file kdeglobals --group KDE --key widgetStyle; }:$(<"$kvantum_config") in
+    $'kvantum:[General]\ntheme=BigAdwaitaRound' | $'kvantum-dark:[General]\ntheme=BigAdwaitaRoundDark')
+        return 0
+        ;;
+    esac
+    return 1
+}
+
+style_marker=$HOME/.config/big_qt_style_migrated
+if [[ ! -e $style_marker ]]; then
+    if kvantum_is_biglinux_default; then
+        kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Big
+    fi
+    # Marked once the setup is no longer the default, so a write that did not
+    # land is tried again at the next login.
+    kvantum_is_biglinux_default || : >"$style_marker"
+fi
+# Kvantum kept for another theme is no dependency of any package, so an orphan
+# cleanup may remove it; with its plugin gone, Qt programs take Big.
+if [[ ${ kreadconfig6 --file kdeglobals --group KDE --key widgetStyle; } == kvantum* ]] &&
+    [[ ! -e /usr/lib/qt6/plugins/styles/libkvantum.so || ! -e /usr/lib/qt/plugins/styles/libkvantum.so ]]; then
+    kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Big
+fi
+
+#-------------------------------------------------------------------------------
+# Window decoration: the themes moved from Klassy to Big and Breeze
+#-------------------------------------------------------------------------------
+# A login still on Klassy, which the package does not install, takes its
+# theme's decoration once: Breeze for the Breeze themes, Big for the others.
+# Window buttons applets showing Klassy's buttons, in the panel and in the
+# layout backups big-theme-plasma keeps, follow the same decoration.
+move_applets() {
+    local moved
+    moved=${ mktemp -- "$1.XXXXXX"; } || return 1
+    if awk -v plugin="${decoration[0]}" '
+        function flush(i) {
+            for (i = 1; i <= lines; i++) {
+                if (klassy && group[i] == "selectedPlugin=org.kde.klassy") {
+                    group[i] = "selectedPlugin=" plugin
+                } else if (klassy && group[i] == "useCurrentDecoration=false") {
+                    group[i] = "useCurrentDecoration=true"
+                }
+                print group[i]
+            }
+            lines = klassy = 0
+        }
+        /^\[/ { flush() }
+        { group[++lines] = $0 }
+        $0 == "selectedPlugin=org.kde.klassy" { klassy = 1 }
+        END { flush() }
+    ' "$1" >"$moved" && mv -f -- "$moved" "$1"; then
+        return 0
+    fi
+    rm -f -- "$moved"
+    return 1
+}
+
+decoration_marker=$HOME/.config/big_decoration_migrated
+if [[ ! -e $decoration_marker ]]; then
+    case ${ cat -- "$HOME/.big_desktop_theme" 2>/dev/null; } in
+    breeze*) decoration=(org.kde.breeze Breeze) ;;
+    *) decoration=(org.biglinux.big-decoration Big) ;;
+    esac
+    # Marked once every step landed: a failed one is tried again at the next
+    # login, even after KWin moved.
+    complete=1
+    kwin_library=${ kreadconfig6 --file kwinrc --group org.kde.kdecoration2 --key library; }
+    for group in org.kde.kdecoration2 org.kde.kdecoration3; do
+        if [[ $kwin_library == org.kde.klassy ||
+            ${ kreadconfig6 --file kwinrc --group "$group" --key library; } == org.kde.klassy ]]; then
+            kwriteconfig6 --file kwinrc --group "$group" --key library "${decoration[0]}" || complete=0
+            kwriteconfig6 --file kwinrc --group "$group" --key theme "${decoration[1]}" || complete=0
+        fi
+    done
+    for applets in "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" \
+        "$HOME"/.kdebiglinux/*/plasma-org.kde.plasma.desktop-appletsrc; do
+        if [[ -f $applets ]] && grep -q '^selectedPlugin=org.kde.klassy$' "$applets"; then
+            move_applets "$applets" || complete=0
+        fi
+    done
+    # kwriteconfig6 may succeed without saving: what KWin and the applets read
+    # decides.
+    for group in org.kde.kdecoration2 org.kde.kdecoration3; do
+        if [[ ${ kreadconfig6 --file kwinrc --group "$group" --key library; } == org.kde.klassy ]]; then
+            complete=0
+        fi
+    done
+    ((complete)) && : >"$decoration_marker"
 fi
 
 #-------------------------------------------------------------------------------

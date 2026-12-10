@@ -23,12 +23,17 @@ trackLayoutPerScreen=true
 zoneOverlayIndicatorDisplay=1
 zoneSelectorTriggerDistance=0
 
+# Read by the panel's window buttons, which follow the decoration named here.
+[org.kde.kdecoration3]
+library=org.biglinux.big-decoration
+theme=Big
+
 [org.kde.kdecoration2]
 BorderSize=None
 BorderSizeAuto=false
 ButtonsOnLeft=XIA
 ButtonsOnRight=M
-library=org.kde.klassy
-theme=Klassy
+library=org.biglinux.big-decoration
+theme=Big
 
 
