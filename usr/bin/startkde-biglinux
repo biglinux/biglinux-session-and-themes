@@ -327,6 +327,12 @@ if [[ ! -e $style_marker ]]; then
     # land is tried again at the next login.
     kvantum_is_biglinux_default || : >"$style_marker"
 fi
+# Kvantum kept for another theme is no dependency of any package, so an orphan
+# cleanup may remove it; with its plugin gone, Qt programs take Big.
+if [[ ${ kreadconfig6 --file kdeglobals --group KDE --key widgetStyle; } == kvantum* ]] &&
+    [[ ! -e /usr/lib/qt6/plugins/styles/libkvantum.so || ! -e /usr/lib/qt/plugins/styles/libkvantum.so ]]; then
+    kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle Big
+fi
 
 #-------------------------------------------------------------------------------
 # Window decoration: the themes moved from Klassy to Big and Breeze
