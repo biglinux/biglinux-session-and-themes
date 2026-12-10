@@ -55,6 +55,16 @@ case "$1" in
                 kwriteconfig6 --file "$HOME/.config/kwinrc" --group Wayland --key InputMethod "$inputMethod"
             fi
 
+            # BigStyle gives the Big Qt style a sidebar color and card layouts in
+            # colors of its own light or dark look; left in place, they stay light
+            # under a dark theme. Without them the sidebar takes the theme's
+            # toolbar tone in the integrated layout the BigLinux themes are made for.
+            if [[ -f $HOME/.config/big-qt-themerc ]]; then
+                for key in SidebarBackground Layout LayoutPlane LayoutView; do
+                    kwriteconfig6 --file "$HOME/.config/big-qt-themerc" --group Style --key "$key" --delete
+                done
+            fi
+
             #-------------------------------------------------------------------
             # Dark/Light Theme Specific Adjustments
             #-------------------------------------------------------------------
