@@ -25,6 +25,37 @@ case "$1" in
         # Apply Theme Configuration
         #-----------------------------------------------------------------------
 
+        # With BigStyle applied, it owns the desktop's appearance: a BigLinux
+        # theme only moves it to its light or dark scheme, keeping the person's
+        # theme, accent, layout and transparency, and another theme first puts
+        # back the desktop from before BigStyle.
+        if command -v bigstyle >/dev/null; then
+            case ${ bigstyle status --json; } in
+            *'"applied"'* | *'"recovery-needed"'*)
+                case $2 in
+                biglinux | biglinux-dark)
+                    mode=dark
+                    if [[ $2 == biglinux ]]; then
+                        mode=light
+                    fi
+                    if ! bigstyle set "mode=$mode"; then
+                        echo "big-theme-apps: BigStyle could not switch to its $mode scheme" >&2
+                        exit 1
+                    fi
+                    echo "$2" >"$HOME/.big_desktop_theme"
+                    exit
+                    ;;
+                *)
+                    if ! bigstyle restore; then
+                        echo "big-theme-apps: BigStyle could not put back the desktop from before it" >&2
+                        exit 1
+                    fi
+                    ;;
+                esac
+                ;;
+            esac
+        fi
+
         # Preserve custom InputMethod setting if configured
         # kreadconfig6 reads the key with or without [$e], as KWin's settings
         # and startkde-biglinux write it.
