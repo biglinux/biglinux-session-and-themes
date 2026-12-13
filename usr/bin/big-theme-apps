@@ -18,6 +18,19 @@ IFS=$'\n'
 
 folder="/usr/share/biglinux/themes"
 
+# Plasma writes the window colours as the inactive header whatever the scheme
+# holds. The BigLinux schemes give it libadwaita's sidebar out of focus, which
+# KWin's title bar and the Qt menu and tool bars wear, so the theme's own
+# group is written back over it.
+restore_inactive_header() {
+    local key value
+    while IFS='=' read -r key value; do
+        kwriteconfig6 --file kdeglobals --group Colors:Header --group Inactive --key "$key" --notify "$value"
+    done < <(awk '/^\[/ { inside = ($0 == "[Colors:Header][Inactive]"); next } inside && /=/' "$1")
+    # Programs read the palette again on this signal, as after a scheme change.
+    dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:0 int32:0
+}
+
 case "$1" in
 
     --apply)
@@ -144,6 +157,7 @@ case "$1" in
                 color_scheme=${ kreadconfig6 --group General --key ColorScheme --file "$folder/$2/.config/kdeglobals"; }
                 if [[ -n $color_scheme ]]; then
                     plasma-apply-colorscheme "$color_scheme"
+                    restore_inactive_header "$folder/$2/.config/kdeglobals"
                 fi
 
                 # Configure GTK theme via D-Bus
