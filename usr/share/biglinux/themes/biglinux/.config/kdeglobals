@@ -128,6 +128,7 @@ ShowIconsOnPushButtons=false
 SingleClick=false
 contrast=4
 widgetStyle=Big
+frameContrast=0.15
 
 [KFileDialog Settings]
 Automatically select filename extension=true
