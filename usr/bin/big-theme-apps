@@ -23,15 +23,19 @@ folder="/usr/share/biglinux/themes"
 # KWin's title bar and the Qt menu and tool bars use, so the theme's own group
 # is written back over it.
 restore_inactive_header() {
-    local key value last_key last_value
+    local key value background=
     while IFS='=' read -r key value; do
-        kwriteconfig6 --file kdeglobals --group Colors:Header --group Inactive --key "$key" "$value"
-        last_key=$key
-        last_value=$value
+        if [[ $key == BackgroundNormal ]]; then
+            background=$value
+        else
+            kwriteconfig6 --file kdeglobals --group Colors:Header --group Inactive --key "$key" "$value"
+        fi
     done < <(awk '/^\[/ { inside = ($0 == "[Colors:Header][Inactive]"); next } inside && /=/' "$1")
-    [[ -n $last_key ]] || return 0
-    # One notification for the group, then the palette signal programs reload on.
-    kwriteconfig6 --file kdeglobals --group Colors:Header --group Inactive --key "$last_key" --notify "$last_value"
+    [[ -n $background ]] || return 0
+    # The background, which Plasma's copy of the window's always changes, goes
+    # last with the one notification: KConfig sends none for an unchanged value.
+    kwriteconfig6 --file kdeglobals --group Colors:Header --group Inactive --key BackgroundNormal --notify "$background"
+    # Programs read the palette again on this signal, as after a scheme change.
     dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:0 int32:0
 }
 
