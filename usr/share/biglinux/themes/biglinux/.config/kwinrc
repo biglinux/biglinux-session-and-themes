@@ -32,7 +32,7 @@ theme=Big
 BorderSize=None
 BorderSizeAuto=false
 ButtonsOnLeft=XIA
-ButtonsOnRight=M
+ButtonsOnRight=
 library=org.biglinux.big-decoration
 theme=Big
 
