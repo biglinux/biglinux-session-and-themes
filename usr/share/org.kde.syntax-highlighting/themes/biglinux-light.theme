@@ -1,0 +1,194 @@
+{
+    "metadata": {
+        "name": "BigLinux Light",
+        "revision": 1,
+        "license": "MIT",
+        "copyright": [
+            "Breeze's syntax colors: SPDX-FileCopyrightText: 2016 Volker Krause, Dominik Haumann"
+        ]
+    },
+    "text-styles": {
+        "Normal": {
+            "text-color": "#333338",
+            "bold": false,
+            "italic": false,
+            "underline": false,
+            "strike-through": false
+        },
+        "Keyword": {
+            "text-color": "#1f1c1b",
+            "bold": true
+        },
+        "Function": {
+            "text-color": "#644a9b"
+        },
+        "Variable": {
+            "text-color": "#0057ae"
+        },
+        "ControlFlow": {
+            "text-color": "#1f1c1b",
+            "bold": true
+        },
+        "Operator": {
+            "text-color": "#ca60ca"
+        },
+        "BuiltIn": {
+            "text-color": "#644a9b",
+            "bold": true
+        },
+        "Extension": {
+            "text-color": "#0095ff",
+            "bold": true
+        },
+        "Preprocessor": {
+            "text-color": "#006e28"
+        },
+        "Attribute": {
+            "text-color": "#0057ae"
+        },
+        "Char": {
+            "text-color": "#924c9d"
+        },
+        "SpecialChar": {
+            "text-color": "#3daee9"
+        },
+        "String": {
+            "text-color": "#bf0303"
+        },
+        "VerbatimString": {
+            "text-color": "#e31616"
+        },
+        "SpecialString": {
+            "text-color": "#ff5500"
+        },
+        "Import": {
+            "text-color": "#ff5500"
+        },
+        "DataType": {
+            "text-color": "#0057ae"
+        },
+        "DecVal": {
+            "text-color": "#b08000"
+        },
+        "BaseN": {
+            "text-color": "#b08000"
+        },
+        "Float": {
+            "text-color": "#b08000"
+        },
+        "Constant": {
+            "text-color": "#aa5500"
+        },
+        "Comment": {
+            "text-color": "#898887"
+        },
+        "Documentation": {
+            "text-color": "#607880"
+        },
+        "Annotation": {
+            "text-color": "#ca60ca"
+        },
+        "CommentVar": {
+            "text-color": "#0095ff"
+        },
+        "RegionMarker": {
+            "text-color": "#0057ae",
+            "background-color": "#e0e9f8"
+        },
+        "Information": {
+            "text-color": "#b08000"
+        },
+        "Warning": {
+            "text-color": "#bf0303"
+        },
+        "Alert": {
+            "text-color": "#bf0303",
+            "background-color": "#f7e6e6",
+            "bold": true
+        },
+        "Error": {
+            "text-color": "#bf0303",
+            "underline": true
+        },
+        "Others": {
+            "text-color": "#006e28"
+        }
+    },
+    "custom-styles": {
+        "CSV": {
+            "Column 3": {
+                "text-color": "#006e28",
+                "bold": false
+            },
+            "Column 4": {
+                "text-color": "#924c9d"
+            },
+            "Column 5": {
+                "text-color": "#1f1c1b"
+            },
+            "Column 6": {
+                "text-color": "#0057ae"
+            },
+            "Column 7": {
+                "text-color": "#bf0303"
+            },
+            "Column 8": {
+                "text-color": "#006e28"
+            },
+            "Column 9": {
+                "text-color": "#924c9d"
+            },
+            "Column 3 Separator": {
+                "text-color": "#006e28"
+            },
+            "Column 4 Separator": {
+                "text-color": "#924c9d"
+            },
+            "Column 5 Separator": {
+                "text-color": "#1f1c1b"
+            },
+            "Column 6 Separator": {
+                "text-color": "#0057ae"
+            },
+            "Column 7 Separator": {
+                "text-color": "#bf0303"
+            },
+            "Column 8 Separator": {
+                "text-color": "#006e28"
+            },
+            "Column 9 Separator": {
+                "text-color": "#924c9d"
+            }
+        }
+    },
+    "editor-colors": {
+        "BackgroundColor": "#ffffff",
+        "CodeFolding": "#d7e6fa",
+        "BracketMatching": "#b8d4f6",
+        "CurrentLine": "#f5f5f5",
+        "IconBorder": "#ffffff",
+        "IndentationLine": "#ebebeb",
+        "LineNumbers": "#a3a3a5",
+        "CurrentLineNumber": "#333338",
+        "MarkBookmark": "#0000ff",
+        "MarkBreakpointActive": "#ff0000",
+        "MarkBreakpointReached": "#ffff00",
+        "MarkBreakpointDisabled": "#ff00ff",
+        "MarkExecution": "#a0a0a4",
+        "MarkWarning": "#fdbc4b",
+        "MarkError": "#ff0000",
+        "ModifiedLines": "#fdbc4b",
+        "ReplaceHighlight": "#b6ead2",
+        "SavedLines": "#2ecc71",
+        "SearchHighlight": "#f6e0a9",
+        "TextSelection": "#c2daf7",
+        "Separator": "#ebebeb",
+        "SpellChecking": "#bf0303",
+        "TabMarker": "#ebebeb",
+        "TemplateBackground": "#ebebeb",
+        "TemplatePlaceholder": "#baf8ce",
+        "TemplateFocusedPlaceholder": "#76da98",
+        "TemplateReadOnlyPlaceholder": "#f6e6e6",
+        "WordWrapMarker": "#ebebeb"
+    }
+}
