@@ -13,7 +13,7 @@ IntensityAmount=0.1
 IntensityEffect=0
 
 [ColorEffects:Inactive]
-ChangeSelectionColor=true
+ChangeSelectionColor=false
 Color=255,253,250
 ColorAmount=-0.35000000000000003
 ColorEffect=0
