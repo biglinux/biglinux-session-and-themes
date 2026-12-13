@@ -112,7 +112,7 @@ activeBlend=255,0,0
 activeForeground=47,47,52
 inactiveBackground=242,242,244
 inactiveBlend=235,235,235
-inactiveForeground=48,48,54
+inactiveForeground=145,145,149
 
 [Colors:Header]
 BackgroundNormal=235,235,237
@@ -131,13 +131,13 @@ ForegroundNeutral=144,84,0
 [Colors:Header][Inactive]
 BackgroundNormal=242,242,244
 BackgroundAlternate=234,234,236
-ForegroundNormal=48,48,54
-ForegroundInactive=135,135,140
-ForegroundActive=4,97,190
-ForegroundLink=4,97,190
-ForegroundVisited=13,87,163
+ForegroundNormal=145,145,149
+ForegroundInactive=188,188,192
+ForegroundActive=123,170,217
+ForegroundLink=123,170,217
+ForegroundVisited=128,164,204
 DecorationFocus=53,132,228
 DecorationHover=53,132,228
-ForegroundNegative=195,0,0
-ForegroundPositive=0,124,61
-ForegroundNeutral=144,84,0
+ForegroundNegative=218,121,122
+ForegroundPositive=121,183,152
+ForegroundNeutral=193,163,122
