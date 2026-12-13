@@ -18,16 +18,20 @@ IFS=$'\n'
 
 folder="/usr/share/biglinux/themes"
 
-# Plasma writes the window colours as the inactive header whatever the scheme
+# Plasma writes the window colors as the inactive header whatever the scheme
 # holds. The BigLinux schemes give it libadwaita's sidebar out of focus, which
-# KWin's title bar and the Qt menu and tool bars wear, so the theme's own
-# group is written back over it.
+# KWin's title bar and the Qt menu and tool bars use, so the theme's own group
+# is written back over it.
 restore_inactive_header() {
-    local key value
+    local key value last_key last_value
     while IFS='=' read -r key value; do
-        kwriteconfig6 --file kdeglobals --group Colors:Header --group Inactive --key "$key" --notify "$value"
+        kwriteconfig6 --file kdeglobals --group Colors:Header --group Inactive --key "$key" "$value"
+        last_key=$key
+        last_value=$value
     done < <(awk '/^\[/ { inside = ($0 == "[Colors:Header][Inactive]"); next } inside && /=/' "$1")
-    # Programs read the palette again on this signal, as after a scheme change.
+    [[ -n $last_key ]] || return 0
+    # One notification for the group, then the palette signal programs reload on.
+    kwriteconfig6 --file kdeglobals --group Colors:Header --group Inactive --key "$last_key" --notify "$last_value"
     dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:0 int32:0
 }
 
@@ -104,12 +108,13 @@ case "$1" in
                 kwriteconfig6 --file "$HOME/.config/kwinrc" --group Wayland --key InputMethod "$inputMethod"
             fi
 
-            # BigStyle gives the Big Qt style a sidebar color and card layouts in
-            # colors of its own light or dark look; left in place, they stay light
-            # under a dark theme. Without them the sidebar takes the theme's
-            # toolbar tone in the integrated layout the BigLinux themes are made for.
+            # BigStyle gives the Big Qt style a sidebar color, card layouts, entry
+            # edges and destructive tints from its own light or dark look; left in
+            # place, they stay light under a dark theme. Without them the sidebar
+            # takes the theme's toolbar tone in the integrated layout the BigLinux
+            # themes are made for.
             if [[ -f $HOME/.config/big-qt-themerc ]]; then
-                for key in SidebarBackground Layout LayoutPlane LayoutView; do
+                for key in SidebarBackground Layout LayoutPlane LayoutView EntryEdgeAlpha DestructiveTint DestructiveTintText; do
                     kwriteconfig6 --file "$HOME/.config/big-qt-themerc" --group Style --key "$key" --delete
                 done
             fi

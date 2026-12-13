@@ -31,7 +31,7 @@ theme=Big
 [org.kde.kdecoration2]
 BorderSize=None
 BorderSizeAuto=false
-ButtonsOnLeft=XIA
+ButtonsOnLeft=XAI
 ButtonsOnRight=
 library=org.biglinux.big-decoration
 theme=Big

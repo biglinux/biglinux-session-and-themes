@@ -4,7 +4,7 @@
         "revision": 1,
         "license": "MIT",
         "copyright": [
-            "Breeze's syntax colours: SPDX-FileCopyrightText: 2016 Volker Krause, Dominik Haumann"
+            "Breeze's syntax colors: SPDX-FileCopyrightText: 2016 Volker Krause, Dominik Haumann"
         ]
     },
     "text-styles": {
@@ -117,60 +117,46 @@
     "custom-styles": {
         "CSV": {
             "Column 3": {
-                "selected-text-color": "#006e28",
                 "text-color": "#006e28",
                 "bold": false
             },
             "Column 4": {
-                "selected-text-color": "#6c2477",
                 "text-color": "#924c9d"
             },
             "Column 5": {
-                "selected-text-color": "#ffffff",
                 "text-color": "#1f1c1b"
             },
             "Column 6": {
-                "selected-text-color": "#00316e",
                 "text-color": "#0057ae"
             },
             "Column 7": {
-                "selected-text-color": "#9c0e0e",
                 "text-color": "#bf0303"
             },
             "Column 8": {
-                "selected-text-color": "#006e28",
                 "text-color": "#006e28"
             },
             "Column 9": {
-                "selected-text-color": "#6c2477",
                 "text-color": "#924c9d"
             },
             "Column 3 Separator": {
-                "selected-text-color": "#006e28",
                 "text-color": "#006e28"
             },
             "Column 4 Separator": {
-                "selected-text-color": "#6c2477",
                 "text-color": "#924c9d"
             },
             "Column 5 Separator": {
-                "selected-text-color": "#ffffff",
                 "text-color": "#1f1c1b"
             },
             "Column 6 Separator": {
-                "selected-text-color": "#00316e",
                 "text-color": "#0057ae"
             },
             "Column 7 Separator": {
-                "selected-text-color": "#9c0e0e",
                 "text-color": "#bf0303"
             },
             "Column 8 Separator": {
-                "selected-text-color": "#006e28",
                 "text-color": "#006e28"
             },
             "Column 9 Separator": {
-                "selected-text-color": "#6c2477",
                 "text-color": "#924c9d"
             }
         }

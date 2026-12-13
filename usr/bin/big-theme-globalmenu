@@ -23,9 +23,9 @@ if [[ "$(<"$HOME/.config/kwin_left")" = "1" ]]; then
     kwriteconfig6 --file ~/.config/gtk-4.0/settings.ini --group Settings --key "gtk-decoration-layout" "close,maximize,minimize:menu"
     # GNOME/GSettings
     gsettings set org.gnome.desktop.wm.preferences button-layout "close,maximize,minimize:menu"
-    # KWin: X=Close, I=Minimize, A=Maximize, the only buttons a GTK4 window
-    # shows, so the window menu, pin and spacer stay off
-    kwriteconfig6 --group "org.kde.kdecoration2" --key "ButtonsOnLeft" --file "$HOME/.config/kwinrc" "XIA"
+    # KWin: X=Close, A=Maximize, I=Minimize in GTK's order, the only buttons
+    # a GTK4 window shows, so the window menu, pin and spacer stay off
+    kwriteconfig6 --group "org.kde.kdecoration2" --key "ButtonsOnLeft" --file "$HOME/.config/kwinrc" "XAI"
     kwriteconfig6 --group "org.kde.kdecoration2" --key "ButtonsOnRight" --file "$HOME/.config/kwinrc" ""
 else
     # Right-side buttons: Minimize, Maximize, Close (default)
