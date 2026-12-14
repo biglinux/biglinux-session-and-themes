@@ -99,11 +99,23 @@ case "$1" in
         # Remove what any theme ships in the GTK folders, so nothing of the
         # previous theme stays; the rest, such as the file chooser's
         # bookmarks, is the person's.
-        themed=()
-        for item in "$folder"/*/.config/gtk-[34].0/*; do
-            themed+=("$HOME/.config/${item#"$folder"/*/.config/}")
+        themed_files=() themed_dirs=()
+        while IFS= read -r -d '' item; do
+            target=$HOME/.config/${item#"$folder"/*/.config/}
+            if [[ -d $item ]]; then
+                themed_dirs+=("$target")
+            else
+                themed_files+=("$target")
+            fi
+        done < <(find "$folder"/*/.config/gtk-[34].0 -depth -mindepth 1 -print0)
+        rm -f -- "${themed_files[@]}"
+        # A shipped folder, such as Breeze's assets, goes only once nothing of
+        # the person's is left in it.
+        for target in "${themed_dirs[@]}"; do
+            if [[ -d $target && ! -L $target ]]; then
+                rmdir --ignore-fail-on-non-empty -- "$target"
+            fi
         done
-        rm -Rf -- "${themed[@]}"
         rm -Rf ~/.config/xsettingsd
 
         cp -Rf $folder/$2/. "$HOME"
