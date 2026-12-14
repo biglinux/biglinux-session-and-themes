@@ -45,6 +45,12 @@ case "$1" in
         #-----------------------------------------------------------------------
         # Apply Theme Configuration
         #-----------------------------------------------------------------------
+        # A theme is one folder name: an empty one or a path would copy every
+        # theme, or another folder, over HOME.
+        if [[ ! $2 =~ ^[A-Za-z0-9_+-][A-Za-z0-9_.+-]*$ || ! -d $folder/$2 ]]; then
+            echo "Theme not found." >&2
+            exit 1
+        fi
 
         # With BigStyle applied, it owns the desktop's appearance: a BigLinux
         # theme only moves it to its light or dark scheme, keeping the person's
@@ -67,11 +73,6 @@ case "$1" in
                     exit
                     ;;
                 *)
-                    # Only for a theme there is to apply in BigStyle's place.
-                    if [[ ! -e $folder/$2 ]]; then
-                        echo "Theme not found."
-                        exit 1
-                    fi
                     if ! bigstyle restore; then
                         echo "big-theme-apps: BigStyle could not put back the desktop from before it" >&2
                         exit 1
@@ -105,90 +106,85 @@ case "$1" in
         rm -Rf -- "${themed[@]}"
         rm -Rf ~/.config/xsettingsd
 
-        # Verify theme exists and apply
-        if [[ -e "$folder/$2" ]]; then
-            cp -Rf $folder/$2/. "$HOME"
+        cp -Rf $folder/$2/. "$HOME"
 
-            # Sync GTK3 theme with dconf database
-            dconf write /org/gnome/desktop/interface/gtk-theme "'$(grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=)'"
+        # Sync GTK3 theme with dconf database
+        dconf write /org/gnome/desktop/interface/gtk-theme "'$(grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=)'"
 
-            # Restore InputMethod after config copy
-            if [[ -n $inputMethod ]]; then
-                kwriteconfig6 --file "$HOME/.config/kwinrc" --group Wayland --key InputMethod "$inputMethod"
-            fi
-
-            # BigStyle gives the Big Qt style a sidebar color, card layouts, entry
-            # edges and destructive tints from its own light or dark look; left in
-            # place, they stay light under a dark theme. Without them the sidebar
-            # takes the theme's toolbar tone in the integrated layout the BigLinux
-            # themes are made for.
-            if [[ -f $HOME/.config/big-qt-themerc ]]; then
-                for key in SidebarBackground Layout LayoutPlane LayoutView EntryEdgeAlpha DestructiveTint DestructiveTintText; do
-                    kwriteconfig6 --file "$HOME/.config/big-qt-themerc" --group Style --key "$key" --delete
-                done
-            fi
-
-            #-------------------------------------------------------------------
-            # Dark/Light Theme Specific Adjustments
-            #-------------------------------------------------------------------
-            if [[ "$2" =~ "dark" ]]; then
-                # GIMP: Remove light color scheme for dark mode
-                if grep '(theme-color-scheme light)' "$HOME/.config/GIMP/3.0/gimprc"; then
-                    sed -i '/(theme-color-scheme light)/d' "$HOME/.config/GIMP/3.0/gimprc"
-                fi
-                # SMPlayer: Use dark icon set
-                sed -i 's|^ *\biconset\b *=.*|iconset=PapirusDark|' ~/.config/smplayer/smplayer.ini
-            else
-                # GIMP: Add light color scheme for light mode
-                if ! grep '(theme-color-scheme light)' "$HOME/.config/GIMP/3.0/gimprc"; then
-                    echo '(theme-color-scheme light)' >> "$HOME/.config/GIMP/3.0/gimprc"
-                fi
-                # SMPlayer: Use light icon set
-                sed -i 's|^ *\biconset\b *=.*|iconset=Papirus|' ~/.config/smplayer/smplayer.ini
-            fi
-
-            # Apply global menu settings
-            big-theme-globalmenu
-
-            # Enable GTK config module in KDE
-            kwriteconfig6 --group Module-gtkconfig --file ~/.config/kded6rc --key autoload true
-
-            #-------------------------------------------------------------------
-            # Live Apply if Plasma is Running
-            #-------------------------------------------------------------------
-            if pgrep -u "$UID" -x plasmashell; then
-                qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure
-
-                # Reset and reapply icon theme (fixes kwin button icons)
-                kwriteconfig6 --group Icons --key Theme ""
-                icon_theme=${ kreadconfig6 --group Icons --key Theme --file "$folder/$2/.config/kdeglobals"; }
-                if [[ -n $icon_theme ]]; then
-                    /usr/lib/plasma-changeicons "$icon_theme"
-                fi
-
-                # Workaround: change then revert color scheme for immediate update
-                plasma-apply-colorscheme BreezeClassic
-                color_scheme=${ kreadconfig6 --group General --key ColorScheme --file "$folder/$2/.config/kdeglobals"; }
-                if [[ -n $color_scheme ]]; then
-                    plasma-apply-colorscheme "$color_scheme"
-                    restore_inactive_header "$folder/$2/.config/kdeglobals"
-                fi
-
-                # Configure GTK theme via D-Bus
-                gtk_theme=${ grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=; }
-                if [[ -n $gtk_theme ]]; then
-                    qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme "$gtk_theme"
-                fi
-
-                # Restart portal for theme changes to take effect
-                systemctl --user restart plasma-xdg-desktop-portal-kde.service
-            fi
-
-            # Save current theme name for reference
-            echo "$2" > "$HOME/.big_desktop_theme"
-        else
-            echo "Theme not found."
+        # Restore InputMethod after config copy
+        if [[ -n $inputMethod ]]; then
+            kwriteconfig6 --file "$HOME/.config/kwinrc" --group Wayland --key InputMethod "$inputMethod"
         fi
+
+        # BigStyle gives the Big Qt style a sidebar color, card layouts, entry
+        # edges and destructive tints from its own light or dark look; left in
+        # place, they stay light under a dark theme. Without them the sidebar
+        # takes the theme's toolbar tone in the integrated layout the BigLinux
+        # themes are made for.
+        if [[ -f $HOME/.config/big-qt-themerc ]]; then
+            for key in SidebarBackground Layout LayoutPlane LayoutView EntryEdgeAlpha DestructiveTint DestructiveTintText; do
+                kwriteconfig6 --file "$HOME/.config/big-qt-themerc" --group Style --key "$key" --delete
+            done
+        fi
+
+        #-------------------------------------------------------------------
+        # Dark/Light Theme Specific Adjustments
+        #-------------------------------------------------------------------
+        if [[ "$2" =~ "dark" ]]; then
+            # GIMP: Remove light color scheme for dark mode
+            if grep '(theme-color-scheme light)' "$HOME/.config/GIMP/3.0/gimprc"; then
+                sed -i '/(theme-color-scheme light)/d' "$HOME/.config/GIMP/3.0/gimprc"
+            fi
+            # SMPlayer: Use dark icon set
+            sed -i 's|^ *\biconset\b *=.*|iconset=PapirusDark|' ~/.config/smplayer/smplayer.ini
+        else
+            # GIMP: Add light color scheme for light mode
+            if ! grep '(theme-color-scheme light)' "$HOME/.config/GIMP/3.0/gimprc"; then
+                echo '(theme-color-scheme light)' >> "$HOME/.config/GIMP/3.0/gimprc"
+            fi
+            # SMPlayer: Use light icon set
+            sed -i 's|^ *\biconset\b *=.*|iconset=Papirus|' ~/.config/smplayer/smplayer.ini
+        fi
+
+        # Apply global menu settings
+        big-theme-globalmenu
+
+        # Enable GTK config module in KDE
+        kwriteconfig6 --group Module-gtkconfig --file ~/.config/kded6rc --key autoload true
+
+        #-------------------------------------------------------------------
+        # Live Apply if Plasma is Running
+        #-------------------------------------------------------------------
+        if pgrep -u "$UID" -x plasmashell; then
+            qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure
+
+            # Reset and reapply icon theme (fixes kwin button icons)
+            kwriteconfig6 --group Icons --key Theme ""
+            icon_theme=${ kreadconfig6 --group Icons --key Theme --file "$folder/$2/.config/kdeglobals"; }
+            if [[ -n $icon_theme ]]; then
+                /usr/lib/plasma-changeicons "$icon_theme"
+            fi
+
+            # Workaround: change then revert color scheme for immediate update
+            plasma-apply-colorscheme BreezeClassic
+            color_scheme=${ kreadconfig6 --group General --key ColorScheme --file "$folder/$2/.config/kdeglobals"; }
+            if [[ -n $color_scheme ]]; then
+                plasma-apply-colorscheme "$color_scheme"
+                restore_inactive_header "$folder/$2/.config/kdeglobals"
+            fi
+
+            # Configure GTK theme via D-Bus
+            gtk_theme=${ grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=; }
+            if [[ -n $gtk_theme ]]; then
+                qdbus6 org.kde.GtkConfig /GtkConfig org.kde.GtkConfig.setGtkTheme "$gtk_theme"
+            fi
+
+            # Restart portal for theme changes to take effect
+            systemctl --user restart plasma-xdg-desktop-portal-kde.service
+        fi
+
+        # Save current theme name for reference
+        echo "$2" > "$HOME/.big_desktop_theme"
         exit
         ;;
 
