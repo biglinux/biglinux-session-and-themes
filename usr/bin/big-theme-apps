@@ -95,9 +95,14 @@ case "$1" in
         rm -Rf ~/.cache/icon-cache.kcache
         rm -Rf ~/.cache/kcmshell5
 
-        # Clean GTK theme folders for fresh configuration
-        rm -Rf ~/.config/gtk-3.0
-        rm -Rf ~/.config/gtk-4.0
+        # Remove what any theme ships in the GTK folders, so nothing of the
+        # previous theme stays; the rest, such as the file chooser's
+        # bookmarks, is the person's.
+        themed=()
+        for item in "$folder"/*/.config/gtk-[34].0/*; do
+            themed+=("$HOME/.config/${item#"$folder"/*/.config/}")
+        done
+        rm -Rf -- "${themed[@]}"
         rm -Rf ~/.config/xsettingsd
 
         # Verify theme exists and apply
