@@ -156,7 +156,7 @@ case "$1" in
             #-------------------------------------------------------------------
             # Live Apply if Plasma is Running
             #-------------------------------------------------------------------
-            if pgrep plasmashell; then
+            if pgrep -u "$UID" -x plasmashell; then
                 qdbus6 org.kde.KWin /KWin org.kde.KWin.reconfigure
 
                 # Reset and reapply icon theme (fixes kwin button icons)
