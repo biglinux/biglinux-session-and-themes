@@ -33,6 +33,13 @@ case "$1" in
 		panel-colorizer
 	)
 
+	# A layout is one folder name: an empty one or a path would make the clean
+	# mode below remove every saved layout.
+	if [[ ! $2 =~ ^[A-Za-z0-9_+-][A-Za-z0-9_.+-]*$ || ! -d /usr/share/biglinux/kdebiglinux/$2 ]]; then
+		echo "Layout not found." >&2
+		exit 1
+	fi
+
 	mkdir -p ~/.kdebiglinux
 
 	# Stop Plasma services unless quiet mode

@@ -8,7 +8,7 @@
 #
 # Dependencies:
 #   - qdbus (Qt D-Bus interface)
-#   - dconf (GNOME settings - for theme detection)
+#   - kreadconfig6 (KDE configuration - for theme detection)
 #===============================================================================
 
 # Directory containing wallpaper files
@@ -17,7 +17,18 @@ dir="/usr/share/wallpapers"
 #-------------------------------------------------------------------------------
 # Curated Wallpaper Lists (Dark vs Light Theme)
 #-------------------------------------------------------------------------------
-if [[ "$(dconf read /org/gnome/desktop/interface/color-scheme)" = "'prefer-dark'" ]]; then
+# The window background of the color scheme in use tells dark from light.
+# KConfig reads r,g,b[,a] or #[aa]rrggbb; a missing or unreadable value leaves
+# Plasma on Breeze Light.
+background=$(kreadconfig6 --file kdeglobals --group Colors:Window --key BackgroundNormal)
+if [[ $background =~ ^([0-9]+),([0-9]+),([0-9]+)(,[0-9]+)?$ ]]; then
+    luma=$(((10#${BASH_REMATCH[1]} * 299 + 10#${BASH_REMATCH[2]} * 587 + 10#${BASH_REMATCH[3]} * 114) / 1000))
+elif [[ $background =~ ^#([[:xdigit:]]{2})?([[:xdigit:]]{2})([[:xdigit:]]{2})([[:xdigit:]]{2})$ ]]; then
+    luma=$(((16#${BASH_REMATCH[2]} * 299 + 16#${BASH_REMATCH[3]} * 587 + 16#${BASH_REMATCH[4]} * 114) / 1000))
+else
+    luma=240
+fi
+if ((luma < 128)); then
     # Dark theme wallpapers
     files=(
         "art face1.heic"

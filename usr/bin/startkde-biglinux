@@ -139,6 +139,22 @@ if [[ ! -e "$HOME/.kdebiglinux/lastlogin" && -e "$desktopFile" ]]; then
 fi
 
 #-------------------------------------------------------------------------------
+# BigLinux Defaults: Theme and Layout Requested by biglinux-config's Reset
+#-------------------------------------------------------------------------------
+lookRequest=$HOME/.config/big_reset_plasma_look
+if [[ -f $lookRequest ]]; then
+    read -r requestTheme requestLayout <"$lookRequest"
+    rm -f -- "$lookRequest"
+    # Where BigStyle is applied it owns the colors, and big-theme-apps would
+    # take it off for any theme but its own two.
+    case ${ bigstyle status --json 2>/dev/null; } in
+    *'"applied"'* | *'"recovery-needed"'*) ;;
+    *) big-theme-apps --apply "$requestTheme" ;;
+    esac
+    big-theme-plasma --apply "$requestLayout" clean quiet
+fi
+
+#-------------------------------------------------------------------------------
 # Calendar Plugins: Undo plasma-workspace's migrate-calendar-to-plugin-id.py
 #-------------------------------------------------------------------------------
 # The migration splits every entry that is not a library path into letters
