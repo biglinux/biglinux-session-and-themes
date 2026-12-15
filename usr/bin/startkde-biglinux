@@ -8,30 +8,87 @@
 #
 # Dependencies:
 #   - plasma-workspace (startplasma-x11/wayland)
-#   - vulkaninfo (GPU detection)
 #   - kwriteconfig6 (KDE configuration)
 #   - big-theme-plasma, big-theme-apps (theme management)
 #===============================================================================
 
-# Check for hardware Vulkan support (not just llvmpipe software renderer).
-# vulkaninfo loads every Vulkan driver, which took about 9 s from a cold hard
-# disk, so the answer is kept until the GPUs, the Vulkan drivers, vulkaninfo
-# itself or a loader override change.
-# llvmpipe is left out of the probe: it never counts, and it alone loads LLVM.
-vulkan_cache=${XDG_CACHE_HOME:-$HOME/.cache}/biglinux/hardware-vulkan
-vulkan_state=${ { readlink -f /sys/class/drm/card*/device/driver; cat /sys/class/drm/card*/device/{vendor,device}; stat -c '%n %Y' /usr/share/vulkan/icd.d/* /usr/lib/libvulkan_*.so /usr/bin/vulkaninfo; printf '%s\n' "${VK_DRIVER_FILES-}${VK_ICD_FILENAMES-}" "${VK_ADD_DRIVER_FILES-}" "${VK_LOADER_DRIVERS_SELECT-}"; } 2>/dev/null; }
-if [[ ! -f $vulkan_cache || $(<"$vulkan_cache") != "$vulkan_state"$'\n'@(yes|no) ]]; then
-    if VK_LOADER_DRIVERS_DISABLE='*lvp*' vulkaninfo --summary 2>/dev/null | grep 'deviceName' | grep -vq 'llvmpipe'; then
-        vulkan_state+=$'\n'yes
-    else
-        vulkan_state+=$'\n'no
-    fi
-    mkdir -p "${vulkan_cache%/*}" && printf '%s\n' "$vulkan_state" >"$vulkan_cache.new" &&
-        mv -f "$vulkan_cache.new" "$vulkan_cache"
-else
-    vulkan_state=$(<"$vulkan_cache")
-fi
-if [[ $vulkan_state == *$'\n'yes ]]; then
+# Hardware Vulkan: a GPU whose kernel driver has its Vulkan driver installed.
+# Mesa decides by PCI ID: Intel before Ivy Bridge (Gen 6 and older: the
+# kernel's Gen 2 IDs, then Mesa's i915 and crocus tables) has no Vulkan driver,
+# nor has the radeon module (AMD before GCN). vulkaninfo is not asked: it loads
+# every driver, seconds from a cold hard disk, and fails on NVK at login while
+# listing display planes. NVIDIA before Kepler on nouveau still counts; GTK
+# falls back to OpenGL there by itself. Virtual GPUs count as none: venus needs
+# host support.
+
+# Whether driver file $1 matches one of the Vulkan loader's filters after it:
+# "~all~", or literal text with one * allowed at either end.
+vk_filter_matches() {
+    local icd=$1 filter core
+    shift
+    for filter; do
+        core=${filter#\*}
+        core=${core%\*}
+        case $filter in
+        '~all~') return 0 ;;
+        \**\*) [[ $icd == *"$core"* ]] && return 0 ;;
+        \**) [[ $icd == *"$core" ]] && return 0 ;;
+        *\*) [[ $icd == "$core"* ]] && return 0 ;;
+        *) [[ $icd == "$filter" ]] && return 0 ;;
+        esac
+    done
+    return 1
+}
+
+# The loader's filters in the variable named $2, as the array named $1: split
+# on commas only, case folded byte by byte, empty ones skipped, the first 16
+# kept. Unlike the loader, a filter longer than 255 characters is not cut.
+vk_filters() {
+    local -n list=$1
+    local filter LC_ALL=C
+    list=()
+    while IFS= read -rd , filter; do
+        [[ $filter ]] && list+=("$filter")
+    done <<<"${!2,,},"
+    list=("${list[@]:0:16}")
+}
+vk_selected=() vk_disabled=()
+vk_filters vk_selected VK_LOADER_DRIVERS_SELECT
+vk_filters vk_disabled VK_LOADER_DRIVERS_DISABLE
+hardware_vulkan=no
+for card in /sys/class/drm/card[0-9]*; do
+    [[ ${card##*/} == *-* ]] && continue # connectors, such as card0-HDMI-A-1
+    case ${ readlink "$card/device/driver"; } in
+    */nvidia) icds=(nvidia_icd.json) ;;
+    */nouveau) icds=(nouveau_icd.json) ;;
+    */amdgpu) icds=(radeon_icd.json) ;;
+    */i915)
+        read -r device <"$card/device/device"
+        case $device in
+        0x3577 | 0x2562 | 0x3582 | 0x358e | 0x2572 | \
+            0x2582 | 0x258a | 0x2592 | 0x2772 | 0x27a2 | 0x27ae | 0x29b2 | 0x29c2 | 0x29d2 | \
+            0xa001 | 0xa011 | 0x2972 | 0x2982 | 0x2992 | 0x29a2 | 0x2a02 | 0x2a12 | \
+            0x2a42 | 0x2e02 | 0x2e12 | 0x2e22 | 0x2e32 | 0x2e42 | 0x2e92 | 0x0042 | \
+            0x0046 | 0x0102 | 0x0106 | 0x010a | 0x0112 | 0x0116 | 0x0122 | 0x0126)
+            continue
+            ;;
+        esac
+        icds=(intel_icd.json intel_hasvk_icd.json)
+        ;;
+    */xe) icds=(intel_icd.json) ;;
+    *) continue ;;
+    esac
+    for icd in "${icds[@]}"; do
+        # A selected driver loads even when disabled; with a selection, nothing else.
+        if ((${#vk_selected[@]})); then
+            vk_filter_matches "$icd" "${vk_selected[@]}" || continue
+        else
+            vk_filter_matches "$icd" "${vk_disabled[@]}" && continue
+        fi
+        [[ -e /usr/share/vulkan/icd.d/$icd ]] && hardware_vulkan=yes
+    done
+done
+if [[ $hardware_vulkan == yes ]]; then
     unset QSG_RENDER_LOOP
     [[ -z $Vulkan_Supported ]] && export Vulkan_Supported=1
 else
