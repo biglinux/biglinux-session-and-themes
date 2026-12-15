@@ -19,8 +19,18 @@
 # every driver, seconds from a cold hard disk, and fails on NVK at login while
 # listing display planes. NVIDIA before Kepler on nouveau still counts; GTK
 # falls back to OpenGL there by itself. Virtual GPUs count as none: venus needs
-# host support. VK_LOADER_DRIVERS_DISABLE holds the loader's comma separated,
-# case insensitive filters of driver files, a * at either end, or "~all~".
+# host support.
+
+# Whether driver file $1 matches one of the Vulkan loader's filters after it:
+# comma separated in VK_LOADER_DRIVERS_SELECT and _DISABLE, case insensitive,
+# a * at either end, or "~all~".
+vk_filter_matches() {
+    local icd=$1 filter
+    shift
+    for filter; do [[ $filter == '~all~' || $icd =~ ^${filter//\*/.*}$ ]] && return 0; done
+    return 1
+}
+IFS=, read -ra vk_selected <<<"${VK_LOADER_DRIVERS_SELECT,,}"
 IFS=, read -ra vk_disabled <<<"${VK_LOADER_DRIVERS_DISABLE,,}"
 hardware_vulkan=no
 for card in /sys/class/drm/card[0-9]*; do
@@ -46,7 +56,12 @@ for card in /sys/class/drm/card[0-9]*; do
     *) continue ;;
     esac
     for icd in "${icds[@]}"; do
-        for filter in "${vk_disabled[@]}"; do [[ $filter == '~all~' || $icd =~ ^${filter//\*/.*}$ ]] && continue 2; done
+        # A selected driver loads even when disabled; with a selection, nothing else.
+        if ((${#vk_selected[@]})); then
+            vk_filter_matches "$icd" "${vk_selected[@]}" || continue
+        else
+            vk_filter_matches "$icd" "${vk_disabled[@]}" && continue
+        fi
         [[ -e /usr/share/vulkan/icd.d/$icd ]] && hardware_vulkan=yes
     done
 done
