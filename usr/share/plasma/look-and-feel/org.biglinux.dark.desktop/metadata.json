@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "BigLinux"
+            }
+        ],
+        "Category": "",
+        "Description": "BigLinux dark theme",
+        "Id": "org.biglinux.dark.desktop",
+        "License": "GPLv2+",
+        "Name": "BigLinux Dark",
+        "Website": "https://www.biglinux.com.br"
+    }
+}

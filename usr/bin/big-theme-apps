@@ -200,6 +200,24 @@ case "$1" in
         exit
         ;;
 
+    --sync)
+        #-----------------------------------------------------------------------
+        # Follow the global theme chosen outside BigLinux's own tools
+        #-----------------------------------------------------------------------
+        # The tray's light/dark switch applies a Plasma global theme, which
+        # moves only part of what a BigLinux theme sets.
+        case ${ kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage; } in
+        org.biglinux.light.desktop) theme=biglinux ;;
+        org.biglinux.dark.desktop) theme=biglinux-dark ;;
+        *) exit ;;
+        esac
+        read -r current <"$HOME/.big_desktop_theme" 2>/dev/null
+        if [[ $current != "$theme" ]]; then
+            exec "$0" --apply "$theme"
+        fi
+        exit
+        ;;
+
     --list)
         #-----------------------------------------------------------------------
         # List Available Themes
@@ -217,7 +235,8 @@ case "$1" in
         #-----------------------------------------------------------------------
         echo " Usage:
 	--list
-	--apply name-of-theme"
+	--apply name-of-theme
+	--sync"
         exit
         ;;
 

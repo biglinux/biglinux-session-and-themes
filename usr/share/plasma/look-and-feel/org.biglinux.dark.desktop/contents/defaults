@@ -1,0 +1,11 @@
+[kdeglobals][KDE]
+widgetStyle=Big
+
+[kdeglobals][General]
+ColorScheme=BigLinuxDark
+
+[kdeglobals][Icons]
+Theme=bigicons-papient-dark
+
+[plasmarc][Theme]
+name=big-colloided

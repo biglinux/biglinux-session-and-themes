@@ -1,0 +1,15 @@
+# Brings the whole BigLinux theme along when a Plasma global theme switch
+# (the tray's light/dark toggle) changes only part of it.
+
+[Unit]
+Description=BigLinux theme sync
+Documentation=https://github.com/biglinux
+ConditionUser=!@system
+# kdeglobals can be written many times in a row, and a start limit would stop
+# the path unit that triggers this one.
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/big-theme-apps --sync
+Slice=session.slice
