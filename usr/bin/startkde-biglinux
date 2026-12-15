@@ -23,11 +23,21 @@
 
 # Whether driver file $1 matches one of the Vulkan loader's filters after it:
 # comma separated in VK_LOADER_DRIVERS_SELECT and _DISABLE, case insensitive,
-# a * at either end, or "~all~".
+# "~all~", or literal text with one * allowed at either end.
 vk_filter_matches() {
-    local icd=$1 filter
+    local icd=$1 filter core
     shift
-    for filter; do [[ $filter == '~all~' || $icd =~ ^${filter//\*/.*}$ ]] && return 0; done
+    for filter; do
+        core=${filter#\*}
+        core=${core%\*}
+        case $filter in
+        '~all~') return 0 ;;
+        \**\*) [[ $icd == *"$core"* ]] && return 0 ;;
+        \**) [[ $icd == *"$core" ]] && return 0 ;;
+        *\*) [[ $icd == "$core"* ]] && return 0 ;;
+        *) [[ $icd == "$filter" ]] && return 0 ;;
+        esac
+    done
     return 1
 }
 IFS=, read -ra vk_selected <<<"${VK_LOADER_DRIVERS_SELECT,,}"
@@ -57,7 +67,7 @@ for card in /sys/class/drm/card[0-9]*; do
     esac
     for icd in "${icds[@]}"; do
         # A selected driver loads even when disabled; with a selection, nothing else.
-        if ((${#vk_selected[@]})); then
+        if [[ ${VK_LOADER_DRIVERS_SELECT//,/} ]]; then
             vk_filter_matches "$icd" "${vk_selected[@]}" || continue
         else
             vk_filter_matches "$icd" "${vk_disabled[@]}" && continue
