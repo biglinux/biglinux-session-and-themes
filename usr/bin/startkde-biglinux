@@ -12,37 +12,15 @@
 #   - big-theme-plasma, big-theme-apps (theme management)
 #===============================================================================
 
-# Hardware Vulkan: a GPU whose kernel driver has its Vulkan driver installed and
-# not disabled by VK_LOADER_DRIVERS_DISABLE. Other loader overrides are not read.
-# vulkaninfo is not asked: it loads every driver, about 9 s from a cold hard disk,
-# and fails on NVK at login while listing display planes.
-# Where such a driver finds no usable GPU (Intel before Ivy Bridge, NVIDIA before
-# Kepler), GTK falls back to OpenGL by itself. Virtual GPUs count as none: venus
-# needs host support.
-
-# The loader's reading of VK_LOADER_DRIVERS_DISABLE: comma separated, case
-# insensitive filters over the manifest name, a * only at either end ("*" and
-# "~all~" disable every driver), any other character literal.
-vulkan_driver_disabled() {
-    local icd=${1,,} disabled=${VK_LOADER_DRIVERS_DISABLE-} filter core rest
-    # Split on commas only: a newline belongs to its filter, as for the loader.
-    rest=${disabled,,},
-    while [[ $rest ]]; do
-        filter=${rest%%,*}
-        rest=${rest#*,}
-        core=${filter#\*}
-        core=${core%\*}
-        case $filter in
-        '*' | '**' | '~all~') return 0 ;;
-        \**\*) [[ $icd == *"$core"* ]] && return 0 ;;
-        \**) [[ $icd == *"$core" ]] && return 0 ;;
-        *\*) [[ $icd == "$core"* ]] && return 0 ;;
-        *) [[ $icd == "$filter" ]] && return 0 ;;
-        esac
-    done
-    return 1
-}
-
+# Hardware Vulkan: a GPU whose kernel driver has its Vulkan driver installed.
+# Mesa decides by PCI ID: Intel before Ivy Bridge (Gen 6 and older, the IDs
+# below are Mesa's i915 and crocus tables) has no Vulkan driver, nor has the
+# radeon module (AMD before GCN). vulkaninfo is not asked: it loads every
+# driver, seconds from a cold hard disk, and fails on NVK at login while
+# listing display planes. NVIDIA before Kepler on nouveau still counts; GTK
+# falls back to OpenGL there by itself. Virtual GPUs count as none: venus needs
+# host support. VK_LOADER_DRIVERS_DISABLE is not read: big-driver-manager sets
+# it only to hide NVIDIA's driver while no GPU is on the nvidia module.
 hardware_vulkan=no
 for card in /sys/class/drm/card[0-9]*; do
     [[ ${card##*/} == *-* ]] && continue # connectors, such as card0-HDMI-A-1
@@ -50,13 +28,23 @@ for card in /sys/class/drm/card[0-9]*; do
     */nvidia) icds=(nvidia_icd.json) ;;
     */nouveau) icds=(nouveau_icd.json) ;;
     */amdgpu) icds=(radeon_icd.json) ;;
-    */i915 | */xe) icds=(intel_icd.json intel_hasvk_icd.json) ;;
+    */i915)
+        read -r device <"$card/device/device"
+        case $device in
+        0x2582 | 0x258a | 0x2592 | 0x2772 | 0x27a2 | 0x27ae | 0x29b2 | 0x29c2 | 0x29d2 | \
+            0xa001 | 0xa011 | 0x2972 | 0x2982 | 0x2992 | 0x29a2 | 0x2a02 | 0x2a12 | \
+            0x2a42 | 0x2e02 | 0x2e12 | 0x2e22 | 0x2e32 | 0x2e42 | 0x2e92 | 0x0042 | \
+            0x0046 | 0x0102 | 0x0106 | 0x010a | 0x0112 | 0x0116 | 0x0122 | 0x0126)
+            continue
+            ;;
+        esac
+        icds=(intel_icd.json intel_hasvk_icd.json)
+        ;;
+    */xe) icds=(intel_icd.json) ;;
     *) continue ;;
     esac
     for icd in "${icds[@]}"; do
-        if [[ -e /usr/share/vulkan/icd.d/$icd ]] && ! vulkan_driver_disabled "$icd"; then
-            hardware_vulkan=yes
-        fi
+        [[ -e /usr/share/vulkan/icd.d/$icd ]] && hardware_vulkan=yes
     done
 done
 if [[ $hardware_vulkan == yes ]]; then
