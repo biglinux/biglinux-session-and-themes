@@ -13,14 +13,33 @@
 #===============================================================================
 
 # Hardware Vulkan: a GPU whose kernel driver has its Vulkan driver installed and
-# not disabled by VK_LOADER_DRIVERS_DISABLE, read as the loader does: comma
-# separated globs over the driver's manifest name. Other loader overrides are not
-# read. vulkaninfo is not asked: it loads every driver, about 9 s from a cold hard
-# disk, and fails on NVK at login while listing display planes.
+# not disabled by VK_LOADER_DRIVERS_DISABLE. Other loader overrides are not read.
+# vulkaninfo is not asked: it loads every driver, about 9 s from a cold hard disk,
+# and fails on NVK at login while listing display planes.
 # Where such a driver finds no usable GPU (Intel before Ivy Bridge, NVIDIA before
 # Kepler), GTK falls back to OpenGL by itself. Virtual GPUs count as none: venus
 # needs host support.
-IFS=, read -ra vulkan_disabled <<<"${VK_LOADER_DRIVERS_DISABLE-}"
+
+# The loader's reading of VK_LOADER_DRIVERS_DISABLE: comma separated, case
+# insensitive filters over the manifest name, a * only at either end ("*" and
+# "~all~" disable every driver), any other character literal.
+vulkan_driver_disabled() {
+    local icd=${1,,} disabled=${VK_LOADER_DRIVERS_DISABLE-} filter core filters
+    IFS=, read -ra filters <<<"${disabled,,}"
+    for filter in "${filters[@]}"; do
+        core=${filter#\*}
+        core=${core%\*}
+        case $filter in
+        '*' | '**' | '~all~') return 0 ;;
+        \**\*) [[ $icd == *"$core"* ]] && return 0 ;;
+        \**) [[ $icd == *"$core" ]] && return 0 ;;
+        *\*) [[ $icd == "$core"* ]] && return 0 ;;
+        *) [[ $icd == "$filter" ]] && return 0 ;;
+        esac
+    done
+    return 1
+}
+
 hardware_vulkan=no
 for card in /sys/class/drm/card[0-9]*; do
     [[ ${card##*/} == *-* ]] && continue # connectors, such as card0-HDMI-A-1
@@ -32,12 +51,9 @@ for card in /sys/class/drm/card[0-9]*; do
     *) continue ;;
     esac
     for icd in "${icds[@]}"; do
-        [[ -e /usr/share/vulkan/icd.d/$icd ]] || continue
-        for pattern in "${vulkan_disabled[@]}"; do
-            # shellcheck disable=SC2053 # the loader reads each entry as a glob
-            [[ $icd == $pattern ]] && continue 2
-        done
-        hardware_vulkan=yes
+        if [[ -e /usr/share/vulkan/icd.d/$icd ]] && ! vulkan_driver_disabled "$icd"; then
+            hardware_vulkan=yes
+        fi
     done
 done
 if [[ $hardware_vulkan == yes ]]; then
