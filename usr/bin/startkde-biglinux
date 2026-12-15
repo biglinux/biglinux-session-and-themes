@@ -24,9 +24,12 @@
 # insensitive filters over the manifest name, a * only at either end ("*" and
 # "~all~" disable every driver), any other character literal.
 vulkan_driver_disabled() {
-    local icd=${1,,} disabled=${VK_LOADER_DRIVERS_DISABLE-} filter core filters
-    IFS=, read -ra filters <<<"${disabled,,}"
-    for filter in "${filters[@]}"; do
+    local icd=${1,,} disabled=${VK_LOADER_DRIVERS_DISABLE-} filter core rest
+    # Split on commas only: a newline belongs to its filter, as for the loader.
+    rest=${disabled,,},
+    while [[ $rest ]]; do
+        filter=${rest%%,*}
+        rest=${rest#*,}
         core=${filter#\*}
         core=${core%\*}
         case $filter in
