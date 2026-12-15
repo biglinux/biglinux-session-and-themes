@@ -184,6 +184,9 @@ if [[ ! -e "$themeFile" && -e "$HOME/.big_desktop_theme" ]]; then
     dconf write /org/gnome/desktop/interface/gtk-theme "'$(grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=)'"
 fi
 
+# Also catches a tray light/dark switch made while its watcher was not running.
+big-theme-apps --sync
+
 #-------------------------------------------------------------------------------
 # First Login: Desktop Layout Configuration
 #-------------------------------------------------------------------------------

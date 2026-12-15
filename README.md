@@ -101,6 +101,12 @@ The consistency engines. They synchronize:
 - **Plasma**: Color schemes, window decorations, icons, quarks.
 - **Applications**: GTK2/3/4 themes and Qt5/6 styles (Big).
 
+The `org.biglinux.light.desktop` and `org.biglinux.dark.desktop` global themes
+back the tray's light/dark switch. A switch changes only part of a BigLinux
+theme, so `big-theme-sync.path` watches `kdeglobals` and runs
+`big-theme-apps --sync`, which applies the whole matching theme when the
+global theme differs from the one recorded at the last apply or sync.
+
 ### `big-wallpaper-random`
 A smart wallpaper manager that:
 - Selects high-quality backgrounds from the system pool.

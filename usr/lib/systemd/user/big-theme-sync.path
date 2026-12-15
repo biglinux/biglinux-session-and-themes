@@ -1,0 +1,11 @@
+[Unit]
+Description=Watch the Plasma global theme
+Documentation=https://github.com/biglinux
+ConditionUser=!@system
+PartOf=plasma-workspace.target
+
+[Path]
+PathChanged=%h/.config/kdeglobals
+
+[Install]
+WantedBy=plasma-workspace.target

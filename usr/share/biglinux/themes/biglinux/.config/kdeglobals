@@ -122,6 +122,9 @@ Theme=bigicons-papient
 
 [KDE]
 AnimationDurationFactor=0.5
+DefaultDarkLookAndFeel=org.biglinux.dark.desktop
+DefaultLightLookAndFeel=org.biglinux.light.desktop
+LookAndFeelPackage=org.biglinux.light.desktop
 ShowDeleteCommand=true
 ShowIconsInMenuItems=true
 ShowIconsOnPushButtons=false
