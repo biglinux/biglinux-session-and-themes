@@ -88,6 +88,7 @@ case "$1" in
             echo "Theme not found." >&2
             exit 1
         fi
+        started_package=${ kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage; }
 
         # With BigStyle applied, it owns the desktop's appearance: a BigLinux
         # theme only moves it to its light or dark scheme, keeping the person's
@@ -156,7 +157,16 @@ case "$1" in
         done
         rm -Rf ~/.config/xsettingsd
 
+        # The tray writes kdeglobals without the lock: a switch made since
+        # the start is put back over the copy, so --sync follows it next.
+        package=${ kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage; }
         cp -Rf $folder/$2/. "$HOME"
+        # Plasma leaves the key out for Breeze, its default.
+        if [[ -z $package && -n $started_package ]]; then
+            kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage --delete
+        elif [[ $package != "$started_package" ]]; then
+            kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "$package"
+        fi
 
         # Sync GTK3 theme with dconf database
         dconf write /org/gnome/desktop/interface/gtk-theme "'$(grep 'gtk-theme-name=' "$HOME/.config/gtk-3.0/settings.ini" | cut -f2-5 -d=)'"

@@ -104,8 +104,8 @@ The consistency engines. They synchronize:
 The `org.biglinux.light.desktop` and `org.biglinux.dark.desktop` global themes
 back the tray's light/dark switch. A switch changes only part of a BigLinux
 theme, so `big-theme-sync.path` watches `kdeglobals` and runs
-`big-theme-apps --sync`, which applies the whole matching theme when
-`~/.big_desktop_theme` differs.
+`big-theme-apps --sync`, which applies the whole matching theme when the
+global theme differs from the one recorded at the last apply or sync.
 
 ### `big-wallpaper-random`
 A smart wallpaper manager that:
