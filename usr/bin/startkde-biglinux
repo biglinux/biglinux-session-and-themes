@@ -13,10 +13,10 @@
 #===============================================================================
 
 # Hardware Vulkan: a GPU whose kernel driver has its Vulkan driver installed.
-# Mesa decides by PCI ID: Intel before Ivy Bridge (Gen 6 and older, the IDs
-# below are Mesa's i915 and crocus tables) has no Vulkan driver, nor has the
-# radeon module (AMD before GCN). vulkaninfo is not asked: it loads every
-# driver, seconds from a cold hard disk, and fails on NVK at login while
+# Mesa decides by PCI ID: Intel before Ivy Bridge (Gen 6 and older: the
+# kernel's Gen 2 IDs, then Mesa's i915 and crocus tables) has no Vulkan driver,
+# nor has the radeon module (AMD before GCN). vulkaninfo is not asked: it loads
+# every driver, seconds from a cold hard disk, and fails on NVK at login while
 # listing display planes. NVIDIA before Kepler on nouveau still counts; GTK
 # falls back to OpenGL there by itself. Virtual GPUs count as none: venus needs
 # host support. VK_LOADER_DRIVERS_DISABLE is not read: big-driver-manager sets
@@ -31,7 +31,8 @@ for card in /sys/class/drm/card[0-9]*; do
     */i915)
         read -r device <"$card/device/device"
         case $device in
-        0x2582 | 0x258a | 0x2592 | 0x2772 | 0x27a2 | 0x27ae | 0x29b2 | 0x29c2 | 0x29d2 | \
+        0x3577 | 0x2562 | 0x3582 | 0x358e | 0x2572 | \
+            0x2582 | 0x258a | 0x2592 | 0x2772 | 0x27a2 | 0x27ae | 0x29b2 | 0x29c2 | 0x29d2 | \
             0xa001 | 0xa011 | 0x2972 | 0x2982 | 0x2992 | 0x29a2 | 0x2a02 | 0x2a12 | \
             0x2a42 | 0x2e02 | 0x2e12 | 0x2e22 | 0x2e32 | 0x2e42 | 0x2e92 | 0x0042 | \
             0x0046 | 0x0102 | 0x0106 | 0x010a | 0x0112 | 0x0116 | 0x0122 | 0x0126)
