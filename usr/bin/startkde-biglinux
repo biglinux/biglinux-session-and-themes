@@ -20,9 +20,8 @@
 # listing display planes. NVIDIA before Kepler on nouveau still counts; GTK
 # falls back to OpenGL there by itself. Virtual GPUs count as none: venus needs
 # host support. VK_LOADER_DRIVERS_DISABLE holds the loader's comma separated,
-# case insensitive filters of driver files, a * at either end; "~all~" is "*".
-vk_disabled=${VK_LOADER_DRIVERS_DISABLE,,}
-IFS=, read -ra vk_disabled <<<"${vk_disabled//'~all~'/*}"
+# case insensitive filters of driver files, a * at either end, or "~all~".
+IFS=, read -ra vk_disabled <<<"${VK_LOADER_DRIVERS_DISABLE,,}"
 hardware_vulkan=no
 for card in /sys/class/drm/card[0-9]*; do
     [[ ${card##*/} == *-* ]] && continue # connectors, such as card0-HDMI-A-1
@@ -47,7 +46,7 @@ for card in /sys/class/drm/card[0-9]*; do
     *) continue ;;
     esac
     for icd in "${icds[@]}"; do
-        for filter in "${vk_disabled[@]}"; do [[ $icd =~ ^${filter//\*/.*}$ ]] && continue 2; done
+        for filter in "${vk_disabled[@]}"; do [[ $filter == '~all~' || $icd =~ ^${filter//\*/.*}$ ]] && continue 2; done
         [[ -e /usr/share/vulkan/icd.d/$icd ]] && hardware_vulkan=yes
     done
 done
