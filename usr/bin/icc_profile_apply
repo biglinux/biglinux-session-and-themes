@@ -77,12 +77,6 @@ for OUTPUT in $OUTPUTS; do
         kscreen-doctor "output.$OUTPUT.iccprofile.$ICC_PROFILE_PATH" 2>/dev/null
         kscreen-doctor "output.$OUTPUT.colorprofilesource.ICC" 2>/dev/null
         kscreen-doctor "output.$OUTPUT.sdrGamut.100" 2>/dev/null
-        
-        # Create marker file to prevent auto-apply on next boot
-        if [[ ! -e "$HOME/.kdebiglinux/icc_profile_used" ]]; then
-            mkdir -p ~/.kdebiglinux
-            : >"$HOME/.kdebiglinux/icc_profile_used"
-        fi
     else
         # Remove ICC profile and revert to sRGB
         kscreen-doctor "output.$OUTPUT.iccprofile." 2>/dev/null
