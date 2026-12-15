@@ -49,13 +49,26 @@ write_look_and_feel() {
     kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.biglinux.light.desktop
     kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.biglinux.dark.desktop
     kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "$package"
+    record_look_and_feel "$package"
+}
+
+# The global theme as of the last apply or sync: --sync applies a BigLinux
+# theme only when the global theme changed since, whatever the theme record says.
+look_and_feel_record=${XDG_STATE_HOME:-$HOME/.local/state}/big-theme-apps/look-and-feel
+record_look_and_feel() {
+    mkdir -p "${look_and_feel_record%/*}"
+    printf '%s\n' "$1" >"$look_and_feel_record"
 }
 
 # --apply and --sync read and write the theme record and LookAndFeelPackage
 # in turns: a sync the watcher starts in the middle of an apply would see
 # them out of step and apply the other theme.
 hold_theme_lock() {
-    exec 9>>"${XDG_RUNTIME_DIR:-$HOME/.cache}/big-theme-apps.lock"
+    local lock=${XDG_RUNTIME_DIR:-$HOME/.cache}/big-theme-apps.lock
+    # A --sync that runs --apply hands down its locked descriptor.
+    if [[ ! /proc/self/fd/9 -ef $lock ]]; then
+        exec 9>>"$lock"
+    fi
     if ! flock -w 120 9; then
         echo "big-theme-apps: another theme change kept running for 2 minutes" >&2
         exit 1
@@ -222,6 +235,7 @@ case "$1" in
 
         # Save current theme name for reference
         echo "$2" > "$HOME/.big_desktop_theme"
+        record_look_and_feel "${ kreadconfig6 --file "$folder/$2/.config/kdeglobals" --group KDE --key LookAndFeelPackage; }"
         exit
         ;;
 
@@ -236,22 +250,37 @@ case "$1" in
         if [[ -r $HOME/.big_desktop_theme ]]; then
             read -r current <"$HOME/.big_desktop_theme"
         fi
-        case ${ kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage; } in
-        org.biglinux.light.desktop) theme=biglinux ;;
-        org.biglinux.dark.desktop) theme=biglinux-dark ;;
-        '')
-            # A BigLinux theme applied before its global themes existed: the
-            # switch would apply Breeze until the keys name them.
-            if [[ $current == biglinux || $current == biglinux-dark ]]; then
-                write_look_and_feel "$current"
-            fi
+        package=${ kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage; }
+        # A BigLinux theme applied before its global themes existed: the
+        # switch would apply Breeze until the keys name them. Plasma also drops
+        # LookAndFeelPackage for Breeze, its default, but keeps the Default keys.
+        if [[ -z $package && ($current == biglinux || $current == biglinux-dark) &&
+            -z ${ kreadconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel; } ]]; then
+            write_look_and_feel "$current"
             exit
-            ;;
-        *) exit ;;
-        esac
-        if [[ $current != "$theme" ]]; then
-            exec "$0" --apply "$theme"
         fi
+        # A switch made while a theme is applied is followed in the next round.
+        for _ in 1 2 3; do
+            recorded=
+            if [[ -r $look_and_feel_record ]]; then
+                read -r recorded <"$look_and_feel_record"
+            fi
+            if [[ $package == "$recorded" ]]; then
+                exit
+            fi
+            # The apply records the package once it is done, so one cut short
+            # is applied again at the next sync.
+            case $package in
+            org.biglinux.light.desktop) theme=biglinux ;;
+            org.biglinux.dark.desktop) theme=biglinux-dark ;;
+            *)
+                record_look_and_feel "$package"
+                exit
+                ;;
+            esac
+            "$0" --apply "$theme" || exit
+            package=${ kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage; }
+        done
         exit
         ;;
 
