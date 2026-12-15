@@ -22,7 +22,6 @@
 # host support.
 
 # Whether driver file $1 matches one of the Vulkan loader's filters after it:
-# comma separated in VK_LOADER_DRIVERS_SELECT and _DISABLE, case insensitive,
 # "~all~", or literal text with one * allowed at either end.
 vk_filter_matches() {
     local icd=$1 filter core
@@ -40,8 +39,22 @@ vk_filter_matches() {
     done
     return 1
 }
-IFS=, read -ra vk_selected <<<"${VK_LOADER_DRIVERS_SELECT,,}"
-IFS=, read -ra vk_disabled <<<"${VK_LOADER_DRIVERS_DISABLE,,}"
+
+# The loader's filters in the variable named $2, as the array named $1: split
+# on commas only, case folded byte by byte, empty ones skipped, the first 16
+# kept. Unlike the loader, a filter longer than 255 characters is not cut.
+vk_filters() {
+    local -n list=$1
+    local filter LC_ALL=C
+    list=()
+    while IFS= read -rd , filter; do
+        [[ $filter ]] && list+=("$filter")
+    done <<<"${!2,,},"
+    list=("${list[@]:0:16}")
+}
+vk_selected=() vk_disabled=()
+vk_filters vk_selected VK_LOADER_DRIVERS_SELECT
+vk_filters vk_disabled VK_LOADER_DRIVERS_DISABLE
 hardware_vulkan=no
 for card in /sys/class/drm/card[0-9]*; do
     [[ ${card##*/} == *-* ]] && continue # connectors, such as card0-HDMI-A-1
@@ -67,7 +80,7 @@ for card in /sys/class/drm/card[0-9]*; do
     esac
     for icd in "${icds[@]}"; do
         # A selected driver loads even when disabled; with a selection, nothing else.
-        if [[ ${VK_LOADER_DRIVERS_SELECT//,/} ]]; then
+        if ((${#vk_selected[@]})); then
             vk_filter_matches "$icd" "${vk_selected[@]}" || continue
         else
             vk_filter_matches "$icd" "${vk_disabled[@]}" && continue
