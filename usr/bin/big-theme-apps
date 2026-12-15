@@ -39,6 +39,18 @@ restore_inactive_header() {
     dbus-send --session --type=signal /KGlobalSettings org.kde.KGlobalSettings.notifyChange int32:0 int32:0
 }
 
+# The tray's light/dark switch applies the global themes the Default keys
+# name, and --sync maps LookAndFeelPackage back to a BigLinux theme.
+write_look_and_feel() {
+    local package=org.biglinux.light.desktop
+    if [[ $1 == biglinux-dark ]]; then
+        package=org.biglinux.dark.desktop
+    fi
+    kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.biglinux.light.desktop
+    kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.biglinux.dark.desktop
+    kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "$package"
+}
+
 case "$1" in
 
     --apply)
@@ -69,7 +81,10 @@ case "$1" in
                         echo "big-theme-apps: BigStyle could not switch to its $mode scheme" >&2
                         exit 1
                     fi
+                    # The record goes first: --sync compares it with the
+                    # key this write changes.
                     echo "$2" >"$HOME/.big_desktop_theme"
+                    write_look_and_feel "$2"
                     exit
                     ;;
                 *)
@@ -118,6 +133,9 @@ case "$1" in
         done
         rm -Rf ~/.config/xsettingsd
 
+        # Recorded before the copy changes kdeglobals, so --sync, which that
+        # change starts, finds the record already matching.
+        echo "$2" > "$HOME/.big_desktop_theme"
         cp -Rf $folder/$2/. "$HOME"
 
         # Sync GTK3 theme with dconf database
@@ -194,9 +212,6 @@ case "$1" in
             # Restart portal for theme changes to take effect
             systemctl --user restart plasma-xdg-desktop-portal-kde.service
         fi
-
-        # Save current theme name for reference
-        echo "$2" > "$HOME/.big_desktop_theme"
         exit
         ;;
 
@@ -206,12 +221,23 @@ case "$1" in
         #-----------------------------------------------------------------------
         # The tray's light/dark switch applies a Plasma global theme, which
         # moves only part of what a BigLinux theme sets.
+        current=
+        if [[ -r $HOME/.big_desktop_theme ]]; then
+            read -r current <"$HOME/.big_desktop_theme"
+        fi
         case ${ kreadconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage; } in
         org.biglinux.light.desktop) theme=biglinux ;;
         org.biglinux.dark.desktop) theme=biglinux-dark ;;
-        *) exit ;;
+        *)
+            # A BigLinux theme applied before its global themes existed: the
+            # switch would apply Breeze until the keys name them.
+            if [[ ($current == biglinux || $current == biglinux-dark) &&
+                -z ${ kreadconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel; } ]]; then
+                write_look_and_feel "$current"
+            fi
+            exit
+            ;;
         esac
-        read -r current <"$HOME/.big_desktop_theme" 2>/dev/null
         if [[ $current != "$theme" ]]; then
             exec "$0" --apply "$theme"
         fi
