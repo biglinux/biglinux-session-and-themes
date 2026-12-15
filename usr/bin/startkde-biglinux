@@ -8,30 +8,39 @@
 #
 # Dependencies:
 #   - plasma-workspace (startplasma-x11/wayland)
-#   - vulkaninfo (GPU detection)
 #   - kwriteconfig6 (KDE configuration)
 #   - big-theme-plasma, big-theme-apps (theme management)
 #===============================================================================
 
-# Check for hardware Vulkan support (not just llvmpipe software renderer).
-# vulkaninfo loads every Vulkan driver, which took about 9 s from a cold hard
-# disk, so the answer is kept until the GPUs, the Vulkan drivers, vulkaninfo
-# itself or a loader override change.
-# llvmpipe is left out of the probe: it never counts, and it alone loads LLVM.
-vulkan_cache=${XDG_CACHE_HOME:-$HOME/.cache}/biglinux/hardware-vulkan
-vulkan_state=${ { readlink -f /sys/class/drm/card*/device/driver; cat /sys/class/drm/card*/device/{vendor,device}; stat -c '%n %Y' /usr/share/vulkan/icd.d/* /usr/lib/libvulkan_*.so /usr/bin/vulkaninfo; printf '%s\n' "${VK_DRIVER_FILES-}${VK_ICD_FILENAMES-}" "${VK_ADD_DRIVER_FILES-}" "${VK_LOADER_DRIVERS_SELECT-}"; } 2>/dev/null; }
-if [[ ! -f $vulkan_cache || $(<"$vulkan_cache") != "$vulkan_state"$'\n'@(yes|no) ]]; then
-    if VK_LOADER_DRIVERS_DISABLE='*lvp*' vulkaninfo --summary 2>/dev/null | grep 'deviceName' | grep -vq 'llvmpipe'; then
-        vulkan_state+=$'\n'yes
-    else
-        vulkan_state+=$'\n'no
-    fi
-    mkdir -p "${vulkan_cache%/*}" && printf '%s\n' "$vulkan_state" >"$vulkan_cache.new" &&
-        mv -f "$vulkan_cache.new" "$vulkan_cache"
-else
-    vulkan_state=$(<"$vulkan_cache")
-fi
-if [[ $vulkan_state == *$'\n'yes ]]; then
+# Hardware Vulkan: a GPU whose kernel driver has its Vulkan driver installed and
+# not disabled by VK_LOADER_DRIVERS_DISABLE, read as the loader does: comma
+# separated globs over the driver's manifest name. Other loader overrides are not
+# read. vulkaninfo is not asked: it loads every driver, about 9 s from a cold hard
+# disk, and fails on NVK at login while listing display planes.
+# Where such a driver finds no usable GPU (Intel before Ivy Bridge, NVIDIA before
+# Kepler), GTK falls back to OpenGL by itself. Virtual GPUs count as none: venus
+# needs host support.
+IFS=, read -ra vulkan_disabled <<<"${VK_LOADER_DRIVERS_DISABLE-}"
+hardware_vulkan=no
+for card in /sys/class/drm/card[0-9]*; do
+    [[ ${card##*/} == *-* ]] && continue # connectors, such as card0-HDMI-A-1
+    case ${ readlink "$card/device/driver"; } in
+    */nvidia) icds=(nvidia_icd.json) ;;
+    */nouveau) icds=(nouveau_icd.json) ;;
+    */amdgpu) icds=(radeon_icd.json) ;;
+    */i915 | */xe) icds=(intel_icd.json intel_hasvk_icd.json) ;;
+    *) continue ;;
+    esac
+    for icd in "${icds[@]}"; do
+        [[ -e /usr/share/vulkan/icd.d/$icd ]] || continue
+        for pattern in "${vulkan_disabled[@]}"; do
+            # shellcheck disable=SC2053 # the loader reads each entry as a glob
+            [[ $icd == $pattern ]] && continue 2
+        done
+        hardware_vulkan=yes
+    done
+done
+if [[ $hardware_vulkan == yes ]]; then
     unset QSG_RENDER_LOOP
     [[ -z $Vulkan_Supported ]] && export Vulkan_Supported=1
 else
