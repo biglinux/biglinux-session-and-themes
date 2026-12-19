@@ -158,7 +158,7 @@ Theme=breeze-dark
 [KDE]
 AnimationDurationFactor=
 ColorScheme=BreezeLight
-LookAndFeelPackage=org.kde.breeze.desktop
+LookAndFeelPackage=org.kde.breezedark.desktop
 ShowDeleteCommand=true
 ShowIconsInMenuItems=true
 ShowIconsOnPushButtons=false
