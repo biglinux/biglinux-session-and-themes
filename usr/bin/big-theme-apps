@@ -48,7 +48,9 @@ write_look_and_feel() {
     fi
     kwriteconfig6 --file kdeglobals --group KDE --key DefaultLightLookAndFeel org.biglinux.light.desktop
     kwriteconfig6 --file kdeglobals --group KDE --key DefaultDarkLookAndFeel org.biglinux.dark.desktop
-    kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "$package"
+    # The tray's switch reloads kdeglobals on KConfig's notification, which
+    # BigStyle sends before this key changes.
+    kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage --notify "$package"
     record_look_and_feel "$package"
 }
 
