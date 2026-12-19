@@ -375,6 +375,20 @@ if [[ $1 == wayland && -e $keyboard_desktop ]]; then
     fi
 fi
 
+# GTK 4 composes dead keys and the Compose key on Wayland only through an
+# input method or its own simple context; an input method chosen later
+# reaches GTK 4 programs at the next login.
+if [[ $1 == wayland && ! -v GTK_IM_MODULE ]]; then
+    input_method=${ kreadconfig6 --type path --file kwinrc --group Wayland --key InputMethod; }
+    # KWin starts nothing from a path whose file is gone, which the section
+    # above leaves once plasma-keyboard is removed, and resolves a bare name
+    # itself. startplasma's export would override a value from environment.d.
+    if [[ -z $input_method || ($input_method == /* && ! -e $input_method) ]] &&
+        ! systemctl --user show-environment | grep -q '^GTK_IM_MODULE='; then
+        export GTK_IM_MODULE=simple
+    fi
+fi
+
 #-------------------------------------------------------------------------------
 # Qt style: the BigLinux themes moved from Kvantum to Big
 #-------------------------------------------------------------------------------
